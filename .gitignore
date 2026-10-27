@@ -1,0 +1,15 @@
+node_modules
+.next
+.data
+.env
+.env.local
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
+
+.tunnel.log
+.data-server.log
+*.log
+.DS_Store
+next-env.d.ts
