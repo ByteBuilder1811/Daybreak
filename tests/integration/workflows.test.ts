@@ -161,6 +161,43 @@ describe("review regressions", () => {
   });
 });
 
+describe("undo and habits", () => {
+  it("undoing a delete restores the exact row and the bill it paid", async () => {
+    const sid = await x.db.withUser(U, (tx) => x.m.saveSchedule(tx, U, { kind: "bill", name: "Undo bill", amount: 70_000, isEstimate: false, frequency: "once", anchorDate: "2026-10-27", endDate: null, categoryId: null, accountId: null, confirmed: true }, TODAY));
+    await sts(U);
+    const occ = (await x.db.withUser(U, (tx) => tx.query<{ id: string }>("SELECT id FROM schedule_occurrences WHERE schedule_id=$1", [sid])))[0]!.id;
+    await x.db.withUser(U, (tx) => x.m.settleOccurrence(tx, U, occ, acc, TODAY, TODAY));
+    const row = () => x.db.withUser(U, (tx) => tx.query("SELECT * FROM transactions WHERE description='Undo bill'"));
+    const before = await row(), money = (await sts(U)).r;
+    const id = (before[0] as { id: string }).id;
+    await x.db.withUser(U, (tx) => x.m.deleteTransaction(tx, U, id));
+    expect((await sts(U)).r.unpaidBills).toBe(money.unpaidBills! + 70_000);
+    await expect(x.db.withUser(V, (tx) => x.m.restoreTransaction(tx, V, id))).rejects.toThrow(/too late/); // another user can't
+    await x.db.withUser(U, (tx) => x.m.restoreTransaction(tx, U, id));
+    expect(await row()).toEqual(before);
+    expect((await sts(U)).r).toMatchObject({ availableNow: money.availableNow, unpaidBills: money.unpaidBills });
+    await expect(x.db.withUser(U, (tx) => x.m.restoreTransaction(tx, U, id))).rejects.toThrow(/too late/); // once only
+  });
+  it("undo does not pay a bill twice if it was paid again meanwhile", async () => {
+    const occ = (await x.db.withUser(U, (tx) => tx.query<{ id: string; txn_id: string }>("SELECT o.id, o.txn_id FROM schedule_occurrences o JOIN schedules s ON s.id=o.schedule_id WHERE s.name='Undo bill'")))[0]!;
+    await x.db.withUser(U, (tx) => x.m.deleteTransaction(tx, U, occ.txn_id));
+    await x.db.withUser(U, (tx) => x.m.settleOccurrence(tx, U, occ.id, acc, TODAY, TODAY));
+    const paidBy = async () => (await x.db.withUser(U, (tx) => tx.query<{ txn_id: string }>("SELECT txn_id FROM schedule_occurrences WHERE id=$1", [occ.id])))[0]!.txn_id;
+    const now = await paidBy();
+    await x.db.withUser(U, (tx) => x.m.restoreTransaction(tx, U, occ.txn_id));
+    expect(await paidBy()).toBe(now);
+  });
+  it("learns the category a person uses for a payee", async () => {
+    const h = await import("@/server/habits");
+    const cat = (await x.db.withUser(U, (tx) => tx.query<{ id: string }>("INSERT INTO categories(user_id,name) VALUES ($1,'Office snacks') RETURNING id", [U])))[0]!.id;
+    for (const d of ["2026-10-11", "2026-10-12"]) await x.db.withUser(U, (tx) => x.m.createTransaction(tx, U, parseTx({ type: "expense", amount: "10", date: d, accountId: acc, merchant: "Swiggy", categoryId: cat })));
+    expect(await x.db.withUser(U, (tx) => h.guessCategory(tx, "swiggy"))).toBe(cat); // own habit beats the built-in "Dining"
+    expect((await x.db.withUser(U, (tx) => h.getHabits(tx, 1)))[0]).toMatchObject({ payee: "Swiggy", categoryId: cat, times: 2 });
+    expect(await x.db.withUser(U, (tx) => h.usualAccount(tx))).toBe(acc);
+    expect(await x.db.withUser(V, (tx) => h.getHabits(tx))).toEqual([]);
+  });
+});
+
 describe("tenant isolation through the app layer", () => {
   it("V sees nothing of U and cannot mutate U's rows", async () => {
     const s = await sts(V);

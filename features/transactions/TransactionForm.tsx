@@ -2,6 +2,12 @@
 import { useState } from "react";
 import { Field, Form, Submit } from "@/components/form";
 import { MoneyInput } from "@/components/currency";
+import { CategoryPicker, type Cat } from "@/components/category-picker";
+import { DateInput } from "@/components/date-input";
+import { Segmented } from "@/components/segmented";
+import { suggestCategory } from "@/domain/finance/sms";
+import { payee } from "@/lib/payee";
+import type { Habit } from "@/server/habits";
 import { saveTransactionAction } from "@/server/actions";
 
 export interface TxInitial {
@@ -9,34 +15,50 @@ export interface TxInitial {
   description: string; merchant: string; notes: string; originalTransactionId: string;
 }
 interface Opt { id: string; name: string }
-const TYPES = [["expense", "Expense"], ["income", "Income"], ["transfer", "Transfer"], ["refund", "Refund"]] as const;
+const TYPES = [{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }, { value: "transfer", label: "Transfer" }, { value: "refund", label: "Refund" }] as const;
 
-export function TransactionForm({ initial, accounts, categories, refundable }: { initial: TxInitial; accounts: Opt[]; categories: Opt[]; refundable: Opt[] }) {
-  const [type, setType] = useState(initial.type);
+export function TransactionForm({ initial, accounts, categories, refundable, habits = [] }: { initial: TxInitial; accounts: Opt[]; categories: Cat[]; refundable: Opt[]; habits?: Habit[] }) {
+  const [type, setType] = useState(initial.type as (typeof TYPES)[number]["value"]);
+  const [cat, setCat] = useState(initial.categoryId);
+  const [who, setWho] = useState(initial.merchant);
+  // once someone picks a category themselves we stop guessing
+  const [picked, setPicked] = useState(Boolean(initial.categoryId));
   const transfer = type === "transfer";
+  const usual = habits.slice(0, 5);
+
+  const setPayee = (v: string) => {
+    setWho(v);
+    if (picked || type !== "expense") return;
+    const own = habits.find((h) => (payee(h.payee) ?? "").toLowerCase() === v.trim().toLowerCase() || h.payee.toLowerCase() === v.trim().toLowerCase());
+    const known = suggestCategory(v, "");
+    setCat(own?.categoryId ?? categories.find((c) => c.name === known)?.id ?? "");
+  };
+
   return (
-    <Form action={saveTransactionAction} className="space-y-6">
+    <Form action={saveTransactionAction} className="space-y-7">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
-      <fieldset>
-        <legend className="sr-only">Type</legend>
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-raised p-1">
-          {TYPES.map(([v, l]) => (
-            <label key={v} className="cursor-pointer"><input type="radio" name="type" value={v} checked={type === v} onChange={() => setType(v)} className="peer sr-only" />
-              <span className="flex min-h-10 items-center justify-center rounded-lg text-[0.9375rem] font-medium text-ink-2 transition-colors duration-150 hover:text-ink peer-checked:bg-surface peer-checked:font-semibold peer-checked:text-ink peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-accent-ink">{l}</span></label>
-          ))}
-        </div>
+      <div>
+        <Segmented name="type" legend="Type" value={type} onChange={setType} options={TYPES} />
         {type === "refund" && <p className="mt-2 text-sm text-muted">A refund lowers what you spent. It isn’t counted as income.</p>}
         {transfer && <p className="mt-2 text-sm text-muted">Moving money between your own accounts is not income or spending.</p>}
-      </fieldset>
+      </div>
 
       <Field label="Amount" name="amount"><MoneyInput big name="amount" required autoFocus={!initial.id} defaultValue={initial.amount} /></Field>
 
+      {!transfer && (
+        <div>
+          <Field label={type === "income" ? "From" : type === "refund" ? "Refunded by" : "Paid to"} name="merchant"><input name="merchant" value={who} onChange={(e) => setPayee(e.target.value)} maxLength={120} autoComplete="off" placeholder={type === "income" ? "Acme Pvt Ltd" : "Sharma Kirana"} className="input" /></Field>
+          {type === "expense" && !initial.id && usual.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Places you pay often">{usual.map((h) => { const n = payee(h.payee) ?? h.payee; return <button key={h.payee} type="button" aria-pressed={who === n} onClick={() => setPayee(n)} className="chip">{n}</button>; })}</div>
+          )}
+        </div>
+      )}
+      {!transfer && type !== "income" && <CategoryPicker name="categoryId" legend="Category" cats={categories} value={cat} onChange={(c) => { setPicked(true); setCat(c); }} />}
+
       <div className="grid gap-5 sm:grid-cols-2">
-        {!transfer && <Field label={type === "income" ? "From" : type === "refund" ? "Refunded by" : "Paid to"} name="merchant"><input name="merchant" defaultValue={initial.merchant} maxLength={120} placeholder={type === "income" ? "Acme Pvt Ltd" : "Sharma Kirana"} className="input" /></Field>}
-        {!transfer && <Field label="Category" name="categoryId"><select name="categoryId" defaultValue={initial.categoryId} className="input"><option value="">No category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
+        <Field label="Date" name="date"><DateInput name="date" required quick={!initial.id} defaultValue={initial.date} /></Field>
         <Field label={transfer ? "From account" : type === "expense" ? "Paid from" : "Into account"} name="accountId"><select name="accountId" required defaultValue={initial.accountId} className="input">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
         {transfer && <Field label="To account" name="toAccountId" hint={accounts.length < 2 ? "Add a second account first." : undefined}><select name="toAccountId" required defaultValue={initial.toAccountId} className="input"><option value="">Choose an account</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>}
-        <Field label="Date" name="date"><input name="date" type="date" required defaultValue={initial.date} className="input" /></Field>
         {type === "refund" && refundable.length > 0 && <Field label="Refund of" name="originalTransactionId" hint="Optional"><select name="originalTransactionId" defaultValue={initial.originalTransactionId} className="input"><option value="">Not linked</option>{refundable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>}
       </div>
 

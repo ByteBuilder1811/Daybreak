@@ -115,7 +115,7 @@ export function formToObject(fd: FormData, booleans: string[] = []): Record<stri
   return o;
 }
 
-export type ActionState = { error?: string; fieldErrors?: Record<string, string>; ok?: string } | undefined;
+export type ActionState = { error?: string; fieldErrors?: Record<string, string>; ok?: string; undo?: { kind: "add" | "delete" | "settle" | "skip"; id: string } } | undefined;
 export function zodState(e: z.ZodError): ActionState {
   const fieldErrors: Record<string, string> = {};
   for (const i of e.issues) fieldErrors[String(i.path[0] ?? "form")] ??= i.message;

@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/date-input";
 import { Checkbox, Field } from "@/components/form";
 import { MoneyInput } from "@/components/currency";
 
@@ -14,7 +15,7 @@ export function ScheduleFields({ kind, d, categories, accounts }: { kind: "bill"
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Name" name="name"><input name="name" required maxLength={80} defaultValue={d.name} placeholder={bill ? "Rent" : "Salary"} className="input" /></Field>
         <Field label="Amount" name="amount" hint={bill ? "Blank is fine if you don’t know it yet." : "What lands in your account."}><MoneyInput name="amount" defaultValue={d.amount} /></Field>
-        <Field label={bill ? "Next due date" : "Next pay date"} name="anchorDate"><input name="anchorDate" type="date" required defaultValue={d.anchor} className="input" /></Field>
+        <Field label={bill ? "Next due date" : "Next pay date"} name="anchorDate"><DateInput name="anchorDate" required defaultValue={d.anchor} /></Field>
         <Field label="Repeats" name="frequency"><select name="frequency" defaultValue={d.frequency} className="input">{Object.entries(FREQUENCY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       </div>
       <Checkbox name="isEstimate" defaultChecked={d.estimate} label="The amount changes" hint="You’ll enter the exact amount when you record it." />
@@ -24,7 +25,7 @@ export function ScheduleFields({ kind, d, categories, accounts }: { kind: "bill"
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           <Field label="Category" name="categoryId"><select name="categoryId" defaultValue={d.categoryId} className="input"><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label={bill ? "Paid from" : "Paid into"} name="accountId"><select name="accountId" defaultValue={d.accountId} className="input"><option value="">Choose when recording</option>{accounts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <Field label="Ends on" name="endDate"><input name="endDate" type="date" defaultValue={d.end} className="input" /></Field>
+          <Field label="Ends on" name="endDate"><DateInput name="endDate" defaultValue={d.end} /></Field>
         </div>
       </details>
     </div>

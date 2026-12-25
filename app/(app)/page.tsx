@@ -5,6 +5,9 @@ import { withPage } from "@/server/page";
 import { buildDashboard } from "@/server/dashboard";
 import { Badge, Empty, Money, Notice, Progress, SectionTitle } from "@/components/ui";
 import { CategoryIcon } from "@/components/category-icon";
+import { Rolling } from "@/components/rolling";
+import { SmartBox } from "@/features/smart-box";
+import { getHabits } from "@/server/habits";
 import { MonthStrip } from "@/components/month-strip";
 import { day, relative, weekday } from "@/lib/format";
 import { payee } from "@/lib/payee";
@@ -13,7 +16,7 @@ export const metadata = { title: { absolute: "Today · Daybreak" } };
 export const dynamic = "force-dynamic";
 
 export default async function Dashboard() {
-  const { d, cur } = await withPage(async (c) => ({ d: await buildDashboard(c), cur: c.profile.currency }));
+  const { d, cur, usual } = await withPage(async (c) => ({ d: await buildDashboard(c), cur: c.profile.currency, usual: (await getHabits(c.tx, 6)).map((h) => payee(h.payee) ?? h.payee) }));
   const { r } = d;
   const m = (v: number | null, sign = false) => <Money minor={v} currency={cur} sign={sign} />;
   const ready = r.status !== "needs_setup";
@@ -63,7 +66,7 @@ export default async function Dashboard() {
             <section className="rounded-[1.25rem] bg-hero p-5 text-hero-ink sm:p-8" aria-labelledby="hero">
               <h2 id="hero" className="text-lg font-medium text-hero-2">{short ? "Nothing safe to spend today" : "Safe to spend today"}</h2>
               <p className={`mt-1 font-semibold leading-none tracking-[-0.03em] [font-size:clamp(2.75rem,14vw,4.75rem)] ${short ? "text-[#ffb0a8]" : "text-hero-accent"}`} data-testid="hero-amount">
-                <Money minor={short ? 0 : r.todayRemaining} currency={cur} />
+                <span className="tabular whitespace-nowrap"><Rolling id="hero" text={formatMoney(short ? 0 : r.todayRemaining ?? 0, cur, { compact: true })} /></span>
               </p>
               {short ? (
                 <p className="mt-4 max-w-[56ch] text-[#ffd0ca]" role="status" data-testid="shortfall">
@@ -76,9 +79,11 @@ export default async function Dashboard() {
                   {r.allowanceFromTomorrow !== null && <>Tomorrow you’d have {m(r.allowanceFromTomorrow)}.</>}
                 </p>
               )}
-              <div className="mt-7"><MonthStrip days={d.days} today={d.today} allowance={r.dailyAllowance ?? 0} nextAllowance={r.allowanceFromTomorrow} currency={cur} /></div>
+              <div className="mt-7"><MonthStrip linked days={d.days} today={d.today} allowance={r.dailyAllowance ?? 0} nextAllowance={r.allowanceFromTomorrow} currency={cur} /></div>
             </section>
           )}
+
+          {ready && <SmartBox safeToSpend={r.safeToSpend ?? 0} todayRemaining={r.todayRemaining ?? 0} remainingDays={r.remainingDays} tomorrow={r.allowanceFromTomorrow} currency={cur} usual={usual} />}
 
           {ready && r.unknownAmounts > 0 && (
             <Notice title="Estimate incomplete." testid="incomplete-estimate">{r.unknownAmounts} upcoming {r.unknownAmounts === 1 ? "item has" : "items have"} no amount, so today’s figure is optimistic. <Link href="/bills" className="font-semibold underline">Add the amounts</Link></Notice>
@@ -160,8 +165,10 @@ export default async function Dashboard() {
               <SectionTitle id="cat" action={<Link href="/insights" className="link">Insights</Link>}>Where it went</SectionTitle>
               <ul className="card space-y-4">{d.byCategory.slice(0, 5).map((c) => (
                 <li key={c.id ?? "none"}>
-                  <div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium">{c.name}</span><Money minor={c.amount} currency={cur} className="text-ink-2" /></div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (c.amount / d.byCategory[0]!.amount) * 100)}%`, background: c.color }} /></div>
+                  <Link href={c.id ? `/transactions?category=${c.id}&from=${r.periodStart}&to=${r.periodEnd}` : `/transactions?category=none&from=${r.periodStart}&to=${r.periodEnd}`} className="group block">
+                    <span className="flex items-baseline justify-between gap-3"><span className="truncate font-medium decoration-accent-ink/50 group-hover:underline">{c.name}</span><Money minor={c.amount} currency={cur} className="text-ink-2" /></span>
+                    <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (c.amount / d.byCategory[0]!.amount) * 100)}%`, background: c.color }} /></span>
+                  </Link>
                 </li>))}</ul>
             </section>
           )}

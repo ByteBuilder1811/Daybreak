@@ -41,11 +41,26 @@ export async function updateTransaction(tx: DbTx, uid: string, id: string, t: Tx
 }
 
 export async function deleteTransaction(tx: DbTx, uid: string, id: string) {
+  await tx.query("DELETE FROM deleted_transactions WHERE deleted_at < now() - interval '1 day'");
+  const kept = await tx.query(
+    `INSERT INTO deleted_transactions(id, user_id, payload, occurrence_id)
+     SELECT t.id, t.user_id, to_jsonb(t), (SELECT o.id FROM schedule_occurrences o WHERE o.txn_id = t.id) FROM transactions t WHERE t.id=$1 RETURNING id`, [id]);
+  if (!kept.length) throw new UserError("Transaction not found.");
   // Releasing the occurrence first stops a deleted payment from leaving a bill silently "paid"
   await tx.query("UPDATE schedule_occurrences SET status='unpaid', txn_id=NULL WHERE txn_id=$1", [id]);
-  const rows = await tx.query("DELETE FROM transactions WHERE id=$1 RETURNING id", [id]);
-  if (!rows.length) throw new UserError("Transaction not found.");
+  await tx.query("DELETE FROM transactions WHERE id=$1", [id]);
   await audit(tx, uid, "transaction.delete", { id });
+}
+
+/** Put a just-deleted transaction back exactly as it was, including the bill it paid. */
+export async function restoreTransaction(tx: DbTx, uid: string, id: string) {
+  const t = (await tx.query<{ occurrence_id: string | null }>("SELECT occurrence_id FROM deleted_transactions WHERE id=$1", [id]))[0];
+  if (!t) throw new UserError("It’s too late to undo that.");
+  await tx.query("INSERT INTO transactions SELECT (jsonb_populate_record(NULL::transactions, payload)).* FROM deleted_transactions WHERE id=$1", [id]);
+  // only re-pay the bill if nobody paid it again in the meantime
+  if (t.occurrence_id) await tx.query("UPDATE schedule_occurrences SET status='paid', txn_id=$2 WHERE id=$1 AND status='unpaid' AND txn_id IS NULL", [t.occurrence_id, id]);
+  await tx.query("DELETE FROM deleted_transactions WHERE id=$1", [id]);
+  await audit(tx, uid, "transaction.restore", { id });
 }
 
 export async function audit(tx: DbTx, uid: string, action: string, detail: Record<string, unknown> = {}) {

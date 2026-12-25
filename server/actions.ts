@@ -1,5 +1,5 @@
 "use server";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
@@ -9,6 +9,13 @@ import { getProfile, todayFor, type Profile } from "./data";
 import * as m from "./mutations";
 import { formToObject, profileSchema, schemasFor, signUpSchema, zodState, type ActionState } from "@/lib/schemas";
 import { positiveMoney } from "@/lib/schemas";
+import { FLASH_COOKIE, type Flash, type UndoKind } from "@/lib/flash";
+import { formatMoney, toInputString, unitOf } from "@/domain/finance/money";
+import { addDays } from "@/domain/finance/dates";
+import { parseQuick } from "@/domain/finance/quick";
+import { guessCategory, usualAccount } from "./habits";
+import { computeSafeToSpend } from "@/domain/finance/engine";
+import { loadFinance } from "./data";
 import * as ing from "./ingest";
 import * as push from "./push";
 import { detectMapping, parseCsv, type ColumnMapping } from "@/domain/finance/csv";
@@ -35,6 +42,15 @@ async function run(fn: (c: Ctx) => Promise<ActionState | void>, opts: { revalida
     console.error("action failed", (e as Error)?.message?.slice(0, 200)); // no payloads in logs
     return { error: "Something went wrong. Please try again." };
   }
+}
+
+/** Message shown by the toast on the next screen (readable by the page, never sensitive beyond what the page shows). */
+async function flash(f: Flash) {
+  (await cookies()).set(FLASH_COOKIE, JSON.stringify(f), { path: "/", maxAge: 30, sameSite: "lax", secure: auth.secureCookies() });
+}
+/** For button actions: report success or the reason it failed. */
+async function report(res: ActionState, ok: Flash) {
+  await flash(res?.error ? { text: res.error, tone: "error" } : ok);
 }
 
 const str = (fd: FormData, k: string) => (typeof fd.get(k) === "string" ? (fd.get(k) as string) : "");
@@ -98,7 +114,7 @@ export async function deleteAccountAction(_: ActionState, fd: FormData): Promise
 export async function wipeFinancialDataAction(_: ActionState, fd: FormData): Promise<ActionState> {
   if (str(fd, "confirm") !== "DELETE") return { error: "Type DELETE to confirm." };
   return run(async ({ tx, uid }) => {
-    for (const t of ["transactions", "schedule_occurrences", "schedules", "savings_goals", "category_budgets", "import_batches", "accounts", "lab_payments", "lab_idempotency_keys"])
+    for (const t of ["deleted_transactions", "transactions", "schedule_occurrences", "schedules", "savings_goals", "category_budgets", "import_batches", "accounts", "lab_payments", "lab_idempotency_keys"])
       await tx.query(`DELETE FROM ${t}`);
     await tx.query("UPDATE profiles SET onboarding_done=false, onboarding_step=0 WHERE user_id=$1", [uid]);
     await m.audit(tx, uid, "data.wipe");
@@ -111,26 +127,82 @@ export async function saveAccountAction(_: ActionState, fd: FormData): Promise<A
   return run(async ({ tx, uid, profile }) => {
     const a = schemasFor(profile.currency).accountSchema.parse(formToObject(fd, ["includeInSpendable"]));
     await m.saveAccount(tx, uid, a, str(fd, "id") || undefined, profile.currency);
+    return { ok: "Account saved" };
   });
 }
 export async function deleteAccountRowAction(fd: FormData) {
-  await run(async ({ tx }) => { await m.deleteAccountRow(tx, str(fd, "id")); });
+  const res = await run(async ({ tx }) => { await m.deleteAccountRow(tx, str(fd, "id")); });
+  await report(res, { text: "Account deleted" });
 }
 
 // ---------------- transactions ----------------
+/** "₹500 added. ₹1,426 left today": the answer people want right after spending. */
+async function addedMessage({ tx, uid, profile, today }: Ctx, amount: number) {
+  const money = (v: number) => formatMoney(v, profile.currency, { compact: true });
+  const r = computeSafeToSpend((await loadFinance(tx, uid, profile, today)).input);
+  const left = r.status === "ok" ? `. ${money(r.todayRemaining!)} left today` : r.status === "shortfall" ? `. You’re ${money(r.shortfall!)} short this period` : "";
+  return `${money(amount)} added${left}`;
+}
 export async function saveTransactionAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const id = str(fd, "id");
-  const res = await run(async ({ tx, uid, profile }) => {
-    const t = schemasFor(profile.currency).txSchema.parse(formToObject(fd));
-    if (id) await m.updateTransaction(tx, uid, id, t);
-    else await m.createTransaction(tx, uid, t);
+  const res = await run(async (c) => {
+    const t = schemasFor(c.profile.currency).txSchema.parse(formToObject(fd));
+    if (id) { await m.updateTransaction(c.tx, c.uid, id, t); return { ok: "Changes saved" }; }
+    const made = await m.createTransaction(c.tx, c.uid, t);
+    return { ok: await addedMessage(c, t.amount), undo: { kind: "add", id: made } };
   });
-  if (res?.ok) redirect(/^\/(?![/\\])/.test(str(fd, "returnTo")) ? str(fd, "returnTo") : "/transactions");
-  return res;
+  if (!res?.ok) return res;
+  await flash({ text: res.ok, undo: res.undo });
+  const to = str(fd, "returnTo");
+  redirect(/^\/(?![/\\])/.test(to) ? to : "/transactions");
+}
+/** One-line entry from the smart box: "250 swiggy". */
+export async function quickAddAction(text: string): Promise<ActionState> {
+  return run(async (c) => {
+    const q = parseQuick(String(text ?? ""), c.profile.currency);
+    if (!q) throw new m.UserError("Start with an amount, like 250 swiggy.");
+    const accountId = await usualAccount(c.tx);
+    if (!accountId) throw new m.UserError("Add an account first.");
+    const t = schemasFor(c.profile.currency).txSchema.parse({
+      type: q.type, amount: toInputString(q.amount, c.profile.currency), date: addDays(c.today, -q.daysAgo), accountId, merchant: q.payee,
+      categoryId: (q.type === "expense" ? await guessCategory(c.tx, q.payee) : null) ?? "",
+    });
+    const id = await m.createTransaction(c.tx, c.uid, t);
+    return { ok: await addedMessage(c, t.amount), undo: { kind: "add", id } };
+  });
 }
 export async function deleteTransactionAction(fd: FormData) {
-  await run(async ({ tx, uid }) => { await m.deleteTransaction(tx, uid, str(fd, "id")); });
+  const id = str(fd, "id");
+  const res = await run(async ({ tx, uid }) => { await m.deleteTransaction(tx, uid, id); });
+  await report(res, { text: "Transaction deleted", undo: { kind: "delete", id } });
   redirect("/transactions");
+}
+export async function undoAction(kind: UndoKind, id: string): Promise<Flash> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { text: "That can’t be undone.", tone: "error" };
+  const res = await run(async ({ tx, uid }) => {
+    if (kind === "add") await m.deleteTransaction(tx, uid, id);
+    else if (kind === "delete") await m.restoreTransaction(tx, uid, id);
+    else if (kind === "settle") await m.undoOccurrence(tx, id);
+    else await m.skipOccurrence(tx, id, false);
+  });
+  return res?.error ? { text: res.error, tone: "error" } : { text: { add: "Removed again", delete: "Transaction restored", settle: "Marked as not paid", skip: "Back on your list" }[kind] };
+}
+
+export interface Hit { id: string; title: string; date: string; amount: number; type: string }
+/** Transactions for the search palette. */
+export async function searchTransactionsAction(q: string): Promise<Hit[]> {
+  const term = String(q ?? "").trim().slice(0, 60);
+  if (term.length < 2) return [];
+  const user = await auth.getUser();
+  if (!user) return [];
+  const digits = /^[\d,]+$/.test(term) ? Number(term.replace(/,/g, "")) : null;
+  return withUser(user.id, async (tx) => {
+    const { currency } = await getProfile(tx, user.id);
+    return tx.query<Hit>(
+      `SELECT id, COALESCE(NULLIF(merchant,''), NULLIF(description,''), type) AS title, txn_date AS date, amount_minor AS amount, type FROM transactions
+        WHERE merchant ILIKE $1 OR description ILIKE $1 OR notes ILIKE $1 OR ($2::bigint IS NOT NULL AND amount_minor = $2) ORDER BY txn_date DESC, created_at DESC LIMIT 6`,
+      [`%${term.replace(/[%_\\]/g, "\\$&")}%`, digits === null || !Number.isSafeInteger(digits * unitOf(currency)) ? null : digits * unitOf(currency)]);
+  });
 }
 
 // ---------------- bills & income ----------------
@@ -138,10 +210,12 @@ export async function saveScheduleAction(_: ActionState, fd: FormData): Promise<
   return run(async ({ tx, uid, today, profile }) => {
     const s = schemasFor(profile.currency).scheduleSchema.parse(formToObject(fd, ["isEstimate", "confirmed"]));
     await m.saveSchedule(tx, uid, s, today, str(fd, "id") || undefined);
+    return { ok: "Saved to your bills and income" };
   });
 }
 export async function cancelScheduleAction(fd: FormData) {
-  await run(async ({ tx, today }) => { await m.cancelSchedule(tx, str(fd, "id"), today); });
+  const res = await run(async ({ tx, today }) => { await m.cancelSchedule(tx, str(fd, "id"), today); });
+  await report(res, { text: "Stopped" });
 }
 export async function settleOccurrenceAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async ({ tx, uid, today, profile }) => {
@@ -149,13 +223,16 @@ export async function settleOccurrenceAction(_: ActionState, fd: FormData): Prom
     const parsed = schemasFor(profile.currency).settleSchema.parse({ accountId: acc, date });
     const amount = amt ? positiveMoney(profile.currency).parse(amt) : null;
     await m.settleOccurrence(tx, uid, str(fd, "id"), parsed.accountId, parsed.date, today, amount);
+    return { ok: "Payment recorded", undo: { kind: "settle", id: str(fd, "id") } };
   });
 }
 export async function undoOccurrenceAction(fd: FormData) {
-  await run(async ({ tx }) => { await m.undoOccurrence(tx, str(fd, "id")); });
+  const res = await run(async ({ tx }) => { await m.undoOccurrence(tx, str(fd, "id")); });
+  await report(res, { text: "Marked as not paid" });
 }
 export async function skipOccurrenceAction(fd: FormData) {
-  await run(async ({ tx }) => { await m.skipOccurrence(tx, str(fd, "id"), str(fd, "skip") === "1"); });
+  const res = await run(async ({ tx }) => { await m.skipOccurrence(tx, str(fd, "id"), str(fd, "skip") === "1"); });
+  await report(res, str(fd, "skip") === "1" ? { text: "Skipped this time", undo: { kind: "skip", id: str(fd, "id") } } : { text: "Back on your list" });
 }
 
 // ---------------- goals & budgets ----------------
@@ -163,10 +240,12 @@ export async function saveGoalAction(_: ActionState, fd: FormData): Promise<Acti
   return run(async ({ tx, uid, profile }) => {
     const g = schemasFor(profile.currency).goalSchema.parse(formToObject(fd, ["trackedSeparately"]));
     await m.saveGoal(tx, uid, g, str(fd, "id") || undefined);
+    return { ok: "Goal saved" };
   });
 }
 export async function archiveGoalAction(fd: FormData) {
-  await run(async ({ tx }) => { await tx.query("UPDATE savings_goals SET archived=true WHERE id=$1", [str(fd, "id")]); });
+  const res = await run(async ({ tx }) => { await tx.query("UPDATE savings_goals SET archived=true WHERE id=$1", [str(fd, "id")]); });
+  await report(res, { text: "Goal archived" });
 }
 export async function contributeAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async ({ tx, uid, profile }) => {
@@ -177,19 +256,22 @@ export async function contributeAction(_: ActionState, fd: FormData): Promise<Ac
       toAccountId: goal.account_id, description: `Savings: ${goal.name}`, goalId: goal.id,
     });
     await m.createTransaction(tx, uid, t);
+    return { ok: "Transfer recorded" };
   });
 }
 export async function saveBudgetAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  return run(async ({ tx, uid, profile }) => { await m.saveBudget(tx, uid, schemasFor(profile.currency).budgetSchema.parse(formToObject(fd))); });
+  return run(async ({ tx, uid, profile }) => { await m.saveBudget(tx, uid, schemasFor(profile.currency).budgetSchema.parse(formToObject(fd))); return { ok: "Budget saved" }; });
 }
 export async function deleteBudgetAction(fd: FormData) {
-  await run(async ({ tx }) => { await tx.query("DELETE FROM category_budgets WHERE id=$1", [str(fd, "id")]); });
+  const res = await run(async ({ tx }) => { await tx.query("DELETE FROM category_budgets WHERE id=$1", [str(fd, "id")]); });
+  await report(res, { text: "Budget removed" });
 }
 export async function saveCategoryAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async ({ tx, uid }) => {
     const name = str(fd, "name").trim();
     if (!name || name.length > 60) throw new m.UserError("Enter a category name (max 60 characters).");
     await tx.query("INSERT INTO categories(user_id,name) VALUES ($1,$2)", [uid, name]);
+    return { ok: "Category added" };
   });
 }
 
@@ -201,7 +283,7 @@ export async function saveProfileAction(_: ActionState, fd: FormData): Promise<A
       "UPDATE profiles SET display_name=$2, currency=$3, timezone=$4, budget_start_day=$5, updated_at=now() WHERE user_id=$1",
       [uid, p.displayName || null, p.currency, p.timezone, p.budgetStartDay],
     );
-    return { ok: "Saved. Timezone and budget-period changes apply to future calculations; stored transactions keep their dates." };
+    return { ok: "Settings saved" };
   });
 }
 export async function onboardingStepAction(fd: FormData) {
@@ -224,7 +306,7 @@ export async function reviewTransactionAction(fd: FormData): Promise<ActionState
 export async function saveReviewModeAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const mode = str(fd, "mode");
   if (!["instant", "daily", "off"].includes(mode)) return { error: "Invalid choice." };
-  return run(async ({ tx, uid }) => { await tx.query("UPDATE profiles SET review_mode=$2 WHERE user_id=$1", [uid, mode]); });
+  return run(async ({ tx, uid }) => { await tx.query("UPDATE profiles SET review_mode=$2 WHERE user_id=$1", [uid, mode]); return { ok: "Preference saved" }; });
 }
 
 // ---------------- push notifications ----------------

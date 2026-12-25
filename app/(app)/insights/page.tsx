@@ -20,7 +20,7 @@ export default async function Insights() {
   const period = budgetPeriod(d.today, d.p.budget_start_day);
   const cur = summarize(txs, period.start, period.end);
   const catMap = new Map(d.cats.map((c) => [c.id, c]));
-  const pie = [...cur.byCategory.entries()].filter(([, v]) => v > 0).map(([id, v]) => ({ name: id ? catMap.get(id)?.name ?? "Other" : "Uncategorised", value: toMajor(v, d.p.currency), color: id ? catMap.get(id)?.color ?? "#94a3b8" : "#94a3b8" })).sort((a, b) => b.value - a.value);
+  const pie = [...cur.byCategory.entries()].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: id ? catMap.get(id)?.name ?? "Other" : "Uncategorised", value: toMajor(v, d.p.currency), color: id ? catMap.get(id)?.color ?? "#94a3b8" : "#94a3b8" })).sort((a, b) => b.value - a.value);
   // last 6 budget periods
   const periods: { label: string; income: number; spending: number }[] = [];
   let start = period.start, end = period.end;
@@ -58,9 +58,9 @@ export default async function Insights() {
           <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <section className="card" aria-labelledby="bycat"><SectionTitle id="bycat">By category</SectionTitle>
               {pie.length === 0 ? <p className="text-ink-2">No spending this period</p> : <ul className="space-y-4">{pie.map((p) => (
-                <li key={p.name} className="flex items-center gap-3"><CategoryIcon name={p.name} color={p.color} size={36} />
-                  <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium">{p.name}</span><span className="tabular shrink-0">{sym}{p.value.toLocaleString("en-IN")} <span className="ml-1 inline-block w-9 text-right text-sm text-muted">{share(p.value / whole)}</span></span></div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: p.color }} /></div></div></li>))}</ul>}</section>
+                <li key={p.name}><Link href={p.id ? `/transactions?category=${p.id}&from=${period.start}&to=${period.end}` : `/transactions?category=none&from=${period.start}&to=${period.end}`} className="group flex items-center gap-3"><CategoryIcon name={p.name} color={p.color} size={36} />
+                  <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium decoration-accent-ink/50 group-hover:underline">{p.name}</span><span className="tabular shrink-0">{sym}{p.value.toLocaleString("en-IN")} <span className="ml-1 inline-block w-9 text-right text-sm text-muted">{share(p.value / whole)}</span></span></div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: p.color }} /></div></div></Link></li>))}</ul>}</section>
             <div className="space-y-6">
               <section className="card" aria-labelledby="wk"><SectionTitle id="wk">Week by week</SectionTitle><Weeks data={weeks.slice(Math.max(0, Math.min(weeks.length - 4, weeks.findIndex((w) => w.spending > 0))))} symbol={sym} /></section>
               <section className="card"><h2 className="text-ink-2">Regular bills come to</h2><p className="mt-1 text-3xl font-semibold leading-tight tracking-[-0.02em]">{m(recurringTotal)}</p><p className="text-sm text-muted">a month on average</p></section>

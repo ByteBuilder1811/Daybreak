@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/date-input";
 import { PiggyBank, Plus } from "lucide-react";
 import { withPage } from "@/server/page";
 import { loadFinance } from "@/server/data";
@@ -56,7 +57,7 @@ export default async function Goals() {
                       <Field label="Amount" name="amount"><MoneyInput big name="amount" required /></Field>
                       <div className="grid gap-5 sm:grid-cols-2">
                         <Field label="From" name="fromAccountId"><select name="fromAccountId" className="input">{from.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-                        <Field label="Date" name="date"><input name="date" type="date" max={data.today} defaultValue={data.today} className="input" /></Field>
+                        <Field label="Date" name="date"><DateInput name="date" max={data.today} defaultValue={data.today} /></Field>
                       </div>
                       <Submit className="w-full">Record transfer</Submit></Form>
                   </Sheet>

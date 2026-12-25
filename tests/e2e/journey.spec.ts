@@ -329,6 +329,88 @@ test("labels are connected to their fields and the month strip works from the ke
   await expect(strip).toHaveAttribute("aria-valuenow", "2");
 });
 
+test("smart box: answers a price, adds in one line, learns, and undoes", async ({ page }) => {
+  await onboard(page, `smart${Date.now()}@example.com`, "31000");
+  const daily = Math.floor(31000 / T.remaining);
+  const box = page.getByLabel("Add a payment, or check if you can afford something");
+  const answer = page.getByTestId("smart-answer");
+  await box.fill("10");
+  await expect(answer).toContainText(`Yes. You’d still have ₹${(daily - 10).toLocaleString("en-IN")} for today`);
+  await box.fill("32000");
+  await expect(answer).toContainText("Not this period. You’d be ₹1,000 short");
+  await box.press("Enter"); // asking about a price must not record it
+  await expect(page).toHaveURL(/new\?type=expense&amount=32000/);
+  await expect(page.getByLabel("Amount")).toHaveValue("32,000.00");
+  await page.goto("/");
+  await expect(page.getByTestId("spendable-total")).toContainText("₹31,000");
+  await box.fill("250 swiggy");
+  await box.press("Enter");
+  const note = page.getByTestId("toast");
+  await expect(note).toContainText(`₹250 added. ₹${(daily - 250).toLocaleString("en-IN")} left today`);
+  await expect(page.getByTestId("spendable-total")).toContainText("₹30,750");
+  await expect(page.getByRole("link", { name: /Swiggy/ })).toBeVisible();
+  await note.getByRole("button", { name: "Undo" }).click();
+  await expect(note).toContainText("Removed again");
+  await expect(page.getByTestId("spendable-total")).toContainText("₹31,000");
+  await box.fill("swiggy");
+  await expect(answer).toHaveCount(0);
+  // typing faster than the server answers: every entry counts
+  for (const t of ["100 chai", "200 auto", "300 lunch"]) { await box.fill(t); await box.press("Enter"); }
+  await expect(page.getByTestId("spendable-total")).toContainText("₹30,400");
+});
+
+test("add form: usual places, automatic category, calendar, and undo of a delete", async ({ page }) => {
+  await onboard(page, `add${Date.now()}@example.com`, "31000");
+  await page.goto("/transactions/new");
+  await page.getByLabel("Amount").fill("1234567.5");
+  await expect(page.getByLabel("Amount")).toHaveValue("12,34,567.5");
+  await page.getByLabel("Amount").fill("640");
+  await page.getByLabel("Paid to").fill("Swiggy");
+  await expect(page.getByRole("button", { name: "Dining" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Yesterday" }).click();
+  const y = new Date(Date.UTC(T.y, T.m - 1, T.d - 1)).toISOString().slice(0, 10);
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(y);
+  await page.getByRole("button", { name: "Open calendar" }).click();
+  await expect(page.locator(`[data-d="${y}"]`)).toBeFocused();
+  await page.keyboard.press("ArrowRight"); // back to today
+  await expect(page.locator(`[data-d="${T.iso}"]`)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Date", { exact: true })).toHaveValue(T.iso);
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await expect(page.getByTestId("toast")).toContainText("₹640 added");
+  await page.goto("/transactions/new");
+  await page.getByRole("group", { name: "Places you pay often" }).getByRole("button", { name: "Swiggy" }).click();
+  await expect(page.getByLabel("Paid to")).toHaveValue("Swiggy");
+  // delete, then undo
+  await page.goto("/transactions");
+  await page.getByTestId("tx-list").getByRole("link").first().click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No transactions yet")).toBeVisible();
+  await page.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("tx-list").getByRole("link")).toHaveCount(1);
+});
+
+test("search palette: keyboard only, finds pages and payments, adds from anywhere", async ({ page }) => {
+  await onboard(page, `find${Date.now()}@example.com`, "31000");
+  const open = async () => { await page.keyboard.press("ControlOrMeta+k"); await expect(page.getByRole("combobox", { name: "Search or add" })).toBeFocused(); };
+  await expect(page.getByTestId("hero-amount")).toBeVisible();
+  await open();
+  await page.keyboard.type("120 auto");
+  await expect(page.getByRole("option", { name: /₹120 to Auto/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("toast")).toContainText("₹120 added");
+  await open();
+  await page.keyboard.type("auto");
+  await expect(page.getByRole("option", { name: /Auto.*120/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/transactions\/[0-9a-f-]{36}/);
+  await open();
+  await page.keyboard.type("budg");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/budgets/);
+});
+
 test("PWA: manifest, icons, service worker and offline page are served; no financial data is cached", async ({ request }) => {
   const m = await (await request.get("/manifest.webmanifest")).json();
   expect(m).toMatchObject({ display: "standalone", start_url: "/", short_name: "Daybreak" });

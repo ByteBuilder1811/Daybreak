@@ -37,7 +37,7 @@ export default async function Onboarding() {
   const head = (title: string, text: string) => <><h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.015em]">{title}</h1><p className="mb-7 mt-2 text-ink-2">{text}</p></>;
 
   return (
-    <CurrencyProvider currency={d.p.currency}>
+    <CurrencyProvider currency={d.p.currency} today={d.today}>
       <main className="mx-auto w-full max-w-[36rem] px-5 py-6 sm:py-10">
         <Logo />
         {step < 5 && (

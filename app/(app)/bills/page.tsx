@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/date-input";
 import { CalendarClock, Plus } from "lucide-react";
 import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
@@ -91,7 +92,7 @@ export default async function Bills() {
             <Field label="Amount" name="amount" hint={o.amount_minor === null ? "Enter what you actually paid." : undefined}><MoneyInput big name="amount" required={o.amount_minor === null} defaultValue={o.amount_minor === null ? "" : toInputString(o.amount_minor, cur)} /></Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label={bill ? "Paid from" : "Paid into"} name="accountId"><select name="accountId" defaultValue={o.s.account_id ?? accounts[0]?.id} className="input">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-              <Field label="Date" name="date"><input name="date" type="date" max={today} defaultValue={today} className="input" /></Field>
+              <Field label="Date" name="date"><DateInput name="date" max={today} defaultValue={today} /></Field>
             </div>
             <Submit className="w-full">{bill ? "Record payment" : "Record income"}</Submit></Form>
           {bill && <div className="mt-3 flex justify-center"><SkipButton action={skipOccurrenceAction} id={o.id} /></div>}

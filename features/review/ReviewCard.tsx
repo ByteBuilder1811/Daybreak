@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { reviewTransactionAction } from "@/server/actions";
-import { CategoryIcon } from "@/components/category-icon";
+import { CategoryPicker } from "@/components/category-picker";
 import { payee } from "@/lib/payee";
 import { shortWeekday } from "@/lib/format";
 import { formatMoney } from "@/domain/finance/money";
@@ -33,17 +33,7 @@ export function ReviewCard({ item, cats, currency, onDone }: { item: ReviewItem;
       <p className="text-ink-2">{income ? "You received" : "You paid"} <span className="font-medium text-ink [overflow-wrap:anywhere]">{payee(item.merchant) || "someone"}</span></p>
       <p className={`tabular mt-0.5 text-4xl font-semibold leading-tight tracking-[-0.02em] ${income ? "text-positive" : ""}`}>{formatMoney(item.amount_minor, currency, { compact: true })}</p>
       <p className="mt-1 text-sm text-muted">{shortWeekday(item.txn_date)}</p>
-      <fieldset className="mt-5">
-        <legend className="label">What was it for?</legend>
-        <div className="flex flex-wrap gap-2">
-          {cats.map((c) => (
-            <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? "" : c.id)}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border pl-1.5 pr-3.5 text-[0.9375rem] font-medium transition-colors duration-150 ${cat === c.id ? "border-accent-ink bg-accent-soft" : "border-line-strong text-ink-2 hover:bg-raised hover:text-ink"}`}>
-              <CategoryIcon name={c.name} color={c.color} size={30} />{c.name}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <div className="mt-5"><CategoryPicker legend="What was it for?" cats={cats} value={cat} onChange={setCat} shown={12} /></div>
       <div className="mt-5">
         <label className="label" htmlFor={`note-${item.id}`}>Note (optional)</label>
         <input id={`note-${item.id}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Birthday gift for Rahul" className="input" />

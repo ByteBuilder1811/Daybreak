@@ -17,6 +17,9 @@ A mobile-first personal finance app (installable PWA). It answers one question �
 ## Features
 - **Safe-to-spend today** — one prominent number with a transparent "how we got there" breakdown: available funds + confirmed income − unpaid bills − savings still to set aside, divided across the remaining days. Shortfalls are shown explicitly, and a missing balance is "setup needed", never ₹0.
 - **Correct money handling** — integer-paise arithmetic; pending, posted, refunded and transferred money is never double-counted; bills are only "paid" when a payment is recorded; uncertain income is never treated as guaranteed.
+- **One smart box** — type `250 swiggy` to record it (category and account are worked out from your habits), or just `3000` to see whether today can take it. No AI involved.
+- **Search and add anywhere** — ⌘K / Ctrl+K finds pages and transactions and accepts the same one-line entry.
+- **Undo** — adding, deleting, paying and skipping can all be taken back from the confirmation.
 - **Month strip** — every day of the budget period in one view: what you spent, today, and the bills and income still to come. Drag, tap or use the arrow keys to read a day.
 - **Dark and light themes** — dark by default, light for daylight, or match the phone.
 - **Bills, income and savings goals** — recurring schedules (month-end safe), overdue tracking, planned versus actually-moved savings.

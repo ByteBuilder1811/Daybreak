@@ -1,3 +1,4 @@
+import { DateInput } from "@/components/date-input";
 import Link from "next/link";
 import { Plus, ReceiptText } from "lucide-react";
 import { withPage } from "@/server/page";
@@ -29,7 +30,8 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
     if (["expense", "income", "refund", "transfer", "adjustment"].includes(type)) add("type = ?", type);
     if (["pending", "posted", "reversed"].includes(status)) add("status = ?", status);
     if (/^[0-9a-f-]{36}$/i.test(account)) add("(account_id = ? OR transfer_account_id = ?)", account);
-    if (/^[0-9a-f-]{36}$/i.test(category)) add("category_id = ?", category);
+    if (category === "none") where.push("category_id IS NULL AND type IN ('expense','refund')");
+    else if (/^[0-9a-f-]{36}$/i.test(category)) add("category_id = ?", category);
     if (/^\d{4}-\d{2}-\d{2}$/.test(from)) add("txn_date >= ?", from);
     if (/^\d{4}-\d{2}-\d{2}$/.test(to)) add("txn_date <= ?", to);
     const w = where.length ? "WHERE " + where.join(" AND ") : "";
@@ -53,11 +55,11 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
       <PageHeader title="Transactions" subtitle={`${data.total.toLocaleString("en-IN")} ${filtered ? "found" : "in total"}`} actions={<><Link href="/import" className="btn-ghost">Import</Link><Link href="/transactions/new" className="btn-primary max-md:hidden"><Plus size={18} aria-hidden /> Add</Link></>} />
       <FilterPanel query={q} activeCount={[type, status, account, category, from, to].filter(Boolean).length}>
         <select name="type" defaultValue={type} aria-label="Type" className="input"><option value="">All types</option>{[["expense", "Expenses"], ["income", "Income"], ["refund", "Refunds"], ["transfer", "Transfers"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <select name="category" defaultValue={category} aria-label="Category" className="input"><option value="">All categories</option>{data.cats.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+        <select name="category" defaultValue={category} aria-label="Category" className="input"><option value="">All categories</option><option value="none">No category</option>{data.cats.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <select name="account" defaultValue={account} aria-label="Account" className="input"><option value="">All accounts</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
         <select name="status" defaultValue={status} aria-label="Status" className="input"><option value="">Any status</option><option value="posted">Completed</option><option value="pending">Pending</option><option value="reversed">Cancelled</option></select>
-        <label className="text-sm text-ink-2">From<input name="from" type="date" defaultValue={from} className="input mt-1" /></label>
-        <label className="text-sm text-ink-2">To<input name="to" type="date" defaultValue={to} className="input mt-1" /></label>
+        <div className="text-sm text-ink-2">From<DateInput aria-label="From date" name="from" defaultValue={from} /></div>
+        <div className="text-sm text-ink-2">To<DateInput aria-label="To date" name="to" defaultValue={to} /></div>
         <label className="text-sm text-ink-2">Order<select name="sort" defaultValue={sort} className="input mt-1"><option value="date_desc">Newest first</option><option value="date_asc">Oldest first</option><option value="amount_desc">Largest first</option><option value="amount_asc">Smallest first</option></select></label>
         <div className="flex items-end gap-2"><button className="btn-primary flex-1">Apply</button><Link href="/transactions" className="btn-quiet">Clear</Link></div>
       </FilterPanel>

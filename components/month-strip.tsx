@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import Link from "next/link";
 import { formatMoney } from "@/domain/finance/money";
 import { shortWeekday } from "@/lib/format";
 
@@ -9,7 +10,7 @@ export interface StripDay { date: string; spent: number; due: { name: string; am
  * The budget period, one bar per day. Past bars are what was spent, today is lit, the days ahead show the daily
  * allowance as an outline with markers for bills (amber) and income (mint). Drag, tap or use arrow keys to read a day.
  */
-export function MonthStrip({ days, today, allowance, nextAllowance, currency }: { days: StripDay[]; today: string; allowance: number; nextAllowance: number | null; currency: string }) {
+export function MonthStrip({ days, today, allowance, nextAllowance, currency, linked = false }: { days: StripDay[]; today: string; allowance: number; nextAllowance: number | null; currency: string; /** let past days open their transactions */ linked?: boolean }) {
   const todayIdx = Math.max(0, days.findIndex((d) => d.date === today));
   const [idx, setIdx] = useState(todayIdx);
   const box = useRef<HTMLDivElement>(null);
@@ -41,15 +42,16 @@ export function MonthStrip({ days, today, allowance, nextAllowance, currency }: 
   const labelled = (i: number) => i === 0 || i === days.length - 1 || i === todayIdx || (i % 7 === 0 && Math.abs(i - todayIdx) > 2 && days.length - 1 - i > 2);
 
   return (
-    <div data-testid="month-strip">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+    <div data-testid="month-strip" onPointerLeave={(e) => { if (e.pointerType === "mouse") setIdx(todayIdx); }}>
+      <div className="flex min-h-6 items-baseline justify-between gap-3 text-sm">
         <span className="shrink-0 font-semibold text-hero-ink">{sel.date === today ? "Today" : shortWeekday(sel.date)}</span>
-        <span className="tabular min-w-0 truncate text-hero-2">{describe(sel)}</span>
+        <span className="tabular min-w-0 truncate text-hero-2">{describe(sel)}{linked && sel.date <= today && sel.spent > 0 && <Link href={`/transactions?from=${sel.date}&to=${sel.date}`} className="ml-2 font-semibold text-hero-accent underline underline-offset-3">See</Link>}</span>
       </div>
       <div ref={box} role="slider" tabIndex={0} aria-label="Days in this budget period" aria-valuemin={1} aria-valuemax={days.length} aria-valuenow={idx + 1} aria-valuetext={`${shortWeekday(sel.date)}: ${describe(sel)}`}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e); }} onPointerMove={(e) => { if (e.buttons || e.pointerType === "mouse") pick(e); }} onPointerLeave={() => setIdx(todayIdx)} onKeyDown={onKey}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e); }} onPointerMove={(e) => { if (e.buttons || e.pointerType === "mouse") pick(e); }} onKeyDown={onKey}
         className="relative mt-3 flex h-24 cursor-pointer touch-pan-y items-end rounded-lg outline-offset-4 focus-visible:outline-hero-accent sm:h-28">
         {allowance > 0 && <span aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-hero-2/45" style={{ bottom: h(allowance) }} />}
+        {peak === 0 && todayIdx > 2 && <span className="pointer-events-none absolute inset-y-0 left-0 grid place-items-center px-3 text-center text-sm text-hero-2" style={{ width: `${(todayIdx / days.length) * 100}%` }}>Your days fill in as you spend</span>}
         {days.map((d, i) => {
           const future = d.date > today, now = i === todayIdx;
           const fill = now ? "bg-hero-accent" : future ? "border border-hero-2/45" : d.spent > allowance && allowance > 0 ? "bg-[#f0b65a]" : d.spent ? "bg-hero-2" : "bg-hero-2/40";
