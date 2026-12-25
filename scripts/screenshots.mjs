@@ -51,7 +51,6 @@ await p.evaluate(() => document.querySelector("[data-testid=scenario-duplicate]"
 await shot("reliability-lab");
 
 const wide = await browser.newContext({ viewport: { width: 1360, height: 860 }, storageState: await ctx.storageState() });
-await wide.addCookies([{ name: "theme", value: "light", url: B }]);
 const d = await wide.newPage();
 await d.addInitScript(() => sessionStorage.setItem("review-dismissed", "1"));
 await d.goto(`${B}/`); await d.getByTestId("hero-amount").waitFor(); await d.waitForTimeout(600);
