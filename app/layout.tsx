@@ -1,19 +1,35 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa";
+import { asTheme, THEME_COOKIE } from "@/lib/theme";
+
+// Anek Latin (Ek Type, OFL). Two files because the rupee sign lives in the extended set.
+const anek = localFont({ src: "./fonts/anek-latin.woff2", variable: "--font-anek", weight: "100 800", display: "swap", adjustFontFallback: "Arial" });
+const anekExt = localFont({ src: "./fonts/anek-latin-ext.woff2", variable: "--font-anek-ext", weight: "100 800", display: "swap", adjustFontFallback: false });
 
 export const metadata: Metadata = {
-  title: { default: "Daybreak — know what you can safely spend today", template: "%s · Daybreak" },
-  description: "A personal budgeting app that tells you how much you can safely spend today.",
+  title: { default: "Daybreak", template: "%s · Daybreak" },
+  description: "Know how much you can safely spend today, after bills and savings.",
   applicationName: "Daybreak",
   appleWebApp: { capable: true, title: "Daybreak", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
-export const viewport: Viewport = { themeColor: "#060807", width: "device-width", initialScale: 1, viewportFit: "cover" };
+const theme = async () => asTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateViewport(): Promise<Viewport> {
+  const t = await theme();
+  const dark = "#0f1211", light = "#f4f5f1";
+  return {
+    width: "device-width", initialScale: 1, viewportFit: "cover",
+    themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "light" ? light : dark,
+  };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en-IN" data-theme={await theme()} className={`${anek.variable} ${anekExt.variable}`}>
       <body>{children}<PwaRegister /></body>
     </html>
   );

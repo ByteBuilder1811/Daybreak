@@ -2,7 +2,7 @@ import "server-only";
 import type { PageCtx } from "./page";
 import { loadFinance } from "./data";
 import { activeTransactions, computeSafeToSpend, effectiveState, periodProgress, summarize } from "@/domain/finance/engine";
-import { addDays, dayNumber, inRange } from "@/domain/finance/dates";
+import { addDays, dayNumber, daysInclusive, inRange } from "@/domain/finance/dates";
 
 export interface Category { id: string; name: string; color: string }
 
@@ -21,15 +21,20 @@ export async function buildDashboard(c: PageCtx) {
   const day = summarize(txs, today, today);
   const week = summarize(txs, weekStart, today);
   const period = summarize(txs, r.periodStart, r.periodEnd);
-  const last7 = summarize(txs, addDays(today, -6), today);
-  const week7 = Array.from({ length: 7 }, (_, i) => { const dt = addDays(today, i - 6); return { date: dt, value: Math.max(0, last7.daily.get(dt) ?? 0), today: dt === today }; });
   const active = activeTransactions(txs);
 
-  const upcoming = [...l.input.billOccurrences.map((o) => ({ ...o, kind: "bill" as const })), ...l.input.incomeOccurrences.map((o) => ({ ...o, kind: "income" as const }))]
-    .filter((o) => (o.kind === "bill" ? effectiveState(o, active) === "unpaid" : o.state === "unpaid") && o.dueDate <= addDays(today, 14))
+  const open = [...l.input.billOccurrences.map((o) => ({ ...o, kind: "bill" as const })), ...l.input.incomeOccurrences.map((o) => ({ ...o, kind: "income" as const }))]
+    .filter((o) => (o.kind === "bill" ? effectiveState(o, active) === "unpaid" : o.state === "unpaid"))
     .filter((o) => o.kind === "bill" || !active.some((t) => t.incomeOccurrenceKey === o.key && t.status === "posted"))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .map((o) => ({ ...o, name: l.names.get(o.seriesId) ?? "", overdue: o.dueDate < today }));
+  const upcoming = open.filter((o) => o.dueDate <= addDays(today, 14));
+  const days = Array.from({ length: daysInclusive(r.periodStart, r.periodEnd) }, (_, i) => {
+    const date = addDays(r.periodStart, i);
+    // overdue bills are still owed, so they show on today rather than hiding in the past
+    const due = open.filter((o) => (o.overdue && o.kind === "bill" ? date === today : o.dueDate === date)).map((o) => ({ name: o.name, amount: o.amount, income: o.kind === "income" }));
+    return { date, spent: Math.max(0, period.daily.get(date) ?? 0), due };
+  });
 
   const expectedReceived = l.input.incomeOccurrences.filter((o) => inRange(o.dueDate, r.periodStart, r.periodEnd));
   const incomeExpectedTotal = expectedReceived.filter((o) => o.certainty === "confirmed").reduce((s, o) => s + o.amount, 0);
@@ -47,7 +52,7 @@ export async function buildDashboard(c: PageCtx) {
   const pendingReview = (await c.tx.query<{ n: number }>("SELECT count(*)::int AS n FROM transactions WHERE needs_review AND status <> 'reversed'"))[0]!.n;
   return {
     pendingReview, r, l, spentToday: day.spending, spentWeek: week.spending, spentPeriod: period.spending, incomeReceived: period.income,
-    week7, incomeExpectedTotal, upcoming, goalRows, recent, byCategory, catMap,
+    days, incomeExpectedTotal, upcoming, goalRows, recent, byCategory, catMap,
     progress: periodProgress(today, r.periodStart, r.periodEnd), today,
   };
 }

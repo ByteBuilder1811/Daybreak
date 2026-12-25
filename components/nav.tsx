@@ -2,81 +2,104 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, LayoutDashboard, PiggyBank, Receipt, Settings, Target, FlaskConical, Inbox, MoreHorizontal, Upload, Wallet, X } from "lucide-react";
+import { CalendarClock, ChartColumn, FlaskConical, Inbox, Menu, PiggyBank, Plus, ReceiptText, Settings, Sunrise, Target, Upload, Wallet, X, type LucideIcon } from "lucide-react";
+import { Logo } from "./logo";
 
-const ITEMS = [
-  { href: "/", label: "Today", icon: LayoutDashboard },
-  { href: "/transactions", label: "Transactions", icon: Receipt },
-  { href: "/review", label: "Review", icon: Inbox },
-  
-  { href: "/bills", label: "Bills & income", icon: CalendarClock },
-  { href: "/budgets", label: "Budgets", icon: Target },
-  { href: "/accounts", label: "Accounts", icon: Wallet },
-  { href: "/goals", label: "Savings", icon: PiggyBank },
-  { href: "/insights", label: "Insights", icon: BarChart3 },
-  { href: "/import", label: "Import", icon: Upload },
-  { href: "/lab", label: "Reliability lab", icon: FlaskConical },
-  { href: "/settings", label: "Settings", icon: Settings },
+interface Item { href: string; label: string; short?: string; icon: LucideIcon }
+const GROUPS: { title?: string; items: Item[] }[] = [
+  { items: [
+    { href: "/", label: "Today", icon: Sunrise },
+    { href: "/transactions", label: "Transactions", icon: ReceiptText },
+    { href: "/review", label: "Review", icon: Inbox },
+  ] },
+  { title: "Plan", items: [
+    { href: "/bills", label: "Bills & income", short: "Bills", icon: CalendarClock },
+    { href: "/budgets", label: "Budgets", icon: Target },
+    { href: "/goals", label: "Savings", icon: PiggyBank },
+  ] },
+  { title: "Money", items: [
+    { href: "/accounts", label: "Accounts", icon: Wallet },
+    { href: "/insights", label: "Insights", icon: ChartColumn },
+    { href: "/import", label: "Import", icon: Upload },
+  ] },
+  { title: "More", items: [
+    { href: "/settings", label: "Settings", icon: Settings },
+    { href: "/lab", label: "Reliability lab", icon: FlaskConical },
+  ] },
 ];
+const TABS = ["/", "/transactions", "/bills"];
 
-const PRIMARY = ["/", "/transactions", "/bills", "/budgets"];
-const Count = ({ n }: { n: number }) => (n > 0 ? <span className="ml-auto rounded-full bg-lime px-1.5 text-xs font-medium text-ink-950" aria-label={`${n} to review`}>{n}</span> : null);
+const Count = ({ n }: { n: number }) => (n > 0 ? <span className="tabular ml-auto rounded-md bg-accent px-1.5 text-xs font-semibold leading-5 text-on-accent" aria-label={`${n} to review`}>{n}</span> : null);
 
 export function Nav({ pendingReview = 0 }: { pendingReview?: number }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMore(false); }, [path]);
   useEffect(() => {
     if (!more) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMore(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMore(false); opener.current?.focus(); } };
     window.addEventListener("keydown", onKey);
     sheet.current?.querySelector<HTMLElement>("a")?.focus();
     return () => window.removeEventListener("keydown", onKey);
   }, [more]);
-  const primary = ITEMS.filter((i) => PRIMARY.includes(i.href));
-  const secondary = ITEMS.filter((i) => !PRIMARY.includes(i.href));
-  const moreActive = secondary.some((i) => path.startsWith(i.href));
+
   const active = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  const all = GROUPS.flatMap((g) => g.items);
+  const tab = (h: string) => all.find((i) => i.href === h)!;
+  const rest = all.filter((i) => !TABS.includes(i.href));
+  const tabClass = (on: boolean) => `flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-xs font-medium ${on ? "text-accent-ink" : "text-muted"}`;
+  const Tab = ({ item }: { item: Item }) => (
+    <Link href={item.href} aria-current={active(item.href) ? "page" : undefined} className={tabClass(active(item.href))}>
+      <item.icon size={22} strokeWidth={active(item.href) ? 2 : 1.75} aria-hidden /> {item.short ?? item.label}
+    </Link>
+  );
+
   return (
     <>
-      <nav aria-label="Main" className="hidden w-60 shrink-0 border-r border-line p-4 md:block">
-        <div className="mb-6 px-3 font-display text-xl text-lime">Daybreak</div>
-        <ul className="space-y-1">
-          {ITEMS.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link href={href} aria-current={active(href) ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${active(href) ? "bg-forest-800 text-lime" : "text-muted hover:bg-forest-900 hover:text-cream"}`}>
-                <Icon size={18} aria-hidden /> {label}{href === "/review" && <Count n={pendingReview} />}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-sunken px-3 py-5 md:flex">
+        <Link href="/" className="mb-6 rounded-lg px-2.5 text-ink" aria-label="Daybreak, go to today"><Logo /></Link>
+        {GROUPS.map((g, i) => (
+          <div key={g.title ?? i} className={g.title === "More" ? "mt-auto pt-6" : i ? "mt-5" : ""}>
+            {g.title && g.title !== "More" && <p className="mb-1.5 px-2.5 text-sm text-muted">{g.title}</p>}
+            <ul className="space-y-0.5">
+              {g.items.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link href={href} aria-current={active(href) ? "page" : undefined}
+                    className={`flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.9375rem] transition-colors duration-150 ${active(href) ? "bg-raised font-semibold text-ink" : "text-ink-2 hover:bg-raised/60 hover:text-ink"}`}>
+                    <Icon size={18} strokeWidth={1.75} aria-hidden className={active(href) ? "text-accent-ink" : "text-muted"} /> {label}{href === "/review" && <Count n={pendingReview} />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
-      {more && <button aria-label="Close menu" className="fixed inset-0 z-20 bg-black/60 md:hidden" onClick={() => setMore(false)} />}
+
+      {more && <button aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-20 bg-black/55 md:hidden" onClick={() => setMore(false)} />}
       {more && (
-        <div ref={sheet} id="more-sheet" role="dialog" aria-label="More" className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 rounded-t-3xl border border-line bg-ink-800 p-3 shadow-2xl md:hidden">
-          <div className="mb-1 flex items-center justify-between px-3 pt-1"><p className="text-xs uppercase tracking-widest text-muted">More</p>
-            <button aria-label="Close" onClick={() => setMore(false)} className="rounded-lg p-2 text-muted"><X size={18} /></button></div>
-          <ul className="grid grid-cols-2 gap-2">
-            {secondary.map(({ href, label, icon: Icon }) => (
+        <div ref={sheet} id="more-sheet" role="dialog" aria-label="More" className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 rounded-t-[1.25rem] border-t border-line bg-surface p-4 shadow-float md:hidden">
+          <div className="mb-2 flex items-center justify-between pl-2"><p className="text-lg font-semibold">More</p>
+            <button aria-label="Close" onClick={() => setMore(false)} className="grid size-10 place-items-center rounded-xl text-muted"><X size={20} strokeWidth={1.75} /></button></div>
+          <ul className="grid grid-cols-2 gap-1">
+            {rest.map(({ href, label, icon: Icon }) => (
               <li key={href}><Link href={href} aria-current={active(href) ? "page" : undefined}
-                className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm ${active(href) ? "border-lime/50 bg-forest-800 text-lime" : "border-line text-cream"}`}>
-                <Icon size={18} aria-hidden /> {label}{href === "/review" && <Count n={pendingReview} />}</Link></li>
+                className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium active:bg-raised ${active(href) ? "bg-raised" : ""}`}>
+                <Icon size={20} strokeWidth={1.75} aria-hidden className={active(href) ? "text-accent-ink" : "text-muted"} /> {label}{href === "/review" && <Count n={pendingReview} />}</Link></li>
             ))}
           </ul>
         </div>
       )}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-ink-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {primary.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}
-            className={`flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] ${active(href) ? "text-lime" : "text-muted"}`}>
-            <Icon size={20} aria-hidden /> <span className="whitespace-nowrap">{label.split(" ")[0]}</span>
-          </Link>
-        ))}
-        <button type="button" aria-expanded={more} aria-controls="more-sheet" onClick={() => setMore((v) => !v)}
-          className={`flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] ${more || moreActive ? "text-lime" : "text-muted"}`}>
-          <span className="relative"><MoreHorizontal size={20} aria-hidden />{pendingReview > 0 && <span className="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-lime" aria-hidden />}</span> <span>More</span>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-sunken pb-[env(safe-area-inset-bottom)] md:hidden">
+        <Tab item={tab("/")} />
+        <Tab item={tab("/transactions")} />
+        <Link href="/transactions/new?type=expense" aria-label="Add a transaction" className="grid flex-1 place-items-center">
+          <span className="grid h-10 w-14 place-items-center rounded-2xl bg-accent text-on-accent transition-transform duration-150 active:scale-95"><Plus size={24} strokeWidth={2.25} aria-hidden /></span>
+        </Link>
+        <Tab item={tab("/bills")} />
+        <button ref={opener} type="button" aria-expanded={more} aria-controls="more-sheet" onClick={() => setMore((v) => !v)} className={tabClass(more || rest.some((i) => active(i.href)))}>
+          <span className="relative"><Menu size={22} strokeWidth={1.75} aria-hidden />{pendingReview > 0 && <span className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-sunken bg-accent" aria-hidden />}</span> More
         </button>
       </nav>
     </>

@@ -1,13 +1,15 @@
 import { ImageResponse } from "next/og";
 
+/** App icon: the sun half above the horizon, same mark as the logo. */
 export function renderIcon(size: number, maskable = false) {
-  const pad = maskable ? size * 0.2 : size * 0.1;
+  const s = maskable ? size * 0.72 : size;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(145deg,#1b4a37,#0b1a14)" }}>
-        <div style={{ width: size - pad * 2, height: size - pad * 2, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: maskable ? 0 : size * 0.22, color: "#c4f25a", fontSize: size * 0.56, fontWeight: 700, fontFamily: "serif" }}>
-          D
-        </div>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#113a2b" }}>
+        <svg width={s} height={s} viewBox="0 0 28 28">
+          <path d="M7.5 17a6.5 6.5 0 0 1 13 0Z" fill="#cbf562" />
+          <path d="M5.5 20.25h17" stroke="#eef4ea" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
       </div>
     ),
     { width: size, height: size },

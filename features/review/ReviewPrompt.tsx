@@ -33,20 +33,15 @@ export function ReviewPrompt({ items, total, cats, currency, mode, timezone }: {
   const item = todo[0];
   const remaining = Math.max(0, total - items.length) + todo.length;
   return (
-    <dialog ref={dlg} onClose={() => setOpen(false)} aria-labelledby="review-title" className="m-auto w-[min(94vw,28rem)] rounded-3xl border border-line bg-ink-800 p-5 text-cream backdrop:bg-black/70" data-testid="review-popup">
+    <dialog ref={dlg} onClose={() => setOpen(false)} aria-labelledby="review-title" className="sheet" data-testid="review-popup">
       {open && (
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div><h2 id="review-title" className="font-display text-2xl">New transaction</h2>
-              <p className="text-xs text-muted">{remaining > 1 ? `${remaining} to label` : "1 to label"} · captured from your bank alerts</p></div>
-            <button type="button" onClick={dismiss} className="btn-ghost" data-testid="review-later">Later</button>
+        <div className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 id="review-title" className="text-lg font-semibold">{remaining > 1 ? `${remaining} to label` : "1 to label"}</h2>
+            <button type="button" onClick={dismiss} className="btn-quiet -mr-2" data-testid="review-later">Later</button>
           </div>
-          {item ? (
-            <ReviewCard key={item.id} compact item={item} cats={cats} currency={currency} onDone={() => { setDone((d) => new Set(d).add(item.id)); if (todo.length <= 1 && total <= items.length) dismiss(); }} />
-          ) : (
-            <p className="text-sm text-muted">All caught up.</p>
-          )}
-          {total > items.length && <p className="text-xs text-muted">More are waiting in <Link href="/review" onClick={dismiss} className="text-lime underline">your review inbox</Link>.</p>}
+          {item && <ReviewCard key={item.id} item={item} cats={cats} currency={currency} onDone={() => { setDone((d) => new Set(d).add(item.id)); if (todo.length <= 1 && total <= items.length) dismiss(); }} />}
+          {total > items.length && <p className="mt-4 text-sm text-muted">The rest are waiting in <Link href="/review" onClick={dismiss} className="link">Review</Link></p>}
         </div>
       )}
     </dialog>

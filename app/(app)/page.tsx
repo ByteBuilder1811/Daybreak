@@ -1,204 +1,180 @@
 import Link from "next/link";
-import { ArrowDownCircle, ArrowUpCircle, CalendarClock, Plus, Upload } from "lucide-react";
+import { ArrowDownLeft, CalendarCheck, ChevronRight, Plus, ReceiptText, Upload } from "lucide-react";
+import { formatMoney } from "@/domain/finance/money";
 import { withPage } from "@/server/page";
 import { buildDashboard } from "@/server/dashboard";
-import { Badge, CategoryDot, Empty, Money, Progress } from "@/components/ui";
-import { formatMoney } from "@/domain/finance/money";
-import { AllowanceRing, ShareBar, WeekBars } from "@/components/charts";
+import { Badge, Empty, Money, Notice, Progress, SectionTitle } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
+import { MonthStrip } from "@/components/month-strip";
+import { day, relative, weekday } from "@/lib/format";
+import { payee } from "@/lib/payee";
 
+export const metadata = { title: { absolute: "Today · Daybreak" } };
 export const dynamic = "force-dynamic";
 
-const fmtDate = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
-
 export default async function Dashboard() {
-  const { d, cur, name } = await withPage(async (c) => ({ d: await buildDashboard(c), cur: c.profile.currency, name: c.profile.display_name }));
+  const { d, cur } = await withPage(async (c) => ({ d: await buildDashboard(c), cur: c.profile.currency }));
   const { r } = d;
-  const hasBill = d.l.schedules.some((s) => s.kind === "bill" && s.active), hasIncome = d.l.schedules.some((s) => s.kind === "income" && s.active);
-  const steps = [
-    { ok: d.l.input.accounts.some((a) => a.openingBalance !== null), next: "Add your starting balance.", href: "/accounts" },
-    { ok: hasIncome, next: "Add your income so we can count what’s coming.", href: "/bills" },
-    { ok: hasBill, next: "Add your bills so they’re set aside from your allowance.", href: "/bills" },
-    { ok: d.goalRows.length > 0, next: "Create a savings goal (optional).", href: "/goals" },
-  ];
-  const pending = steps.find((x) => !x.ok);
-  const setup = { done: steps.filter((x) => x.ok).length, total: steps.length, next: pending?.next ?? "", href: pending?.href ?? "/" };
   const m = (v: number | null, sign = false) => <Money minor={v} currency={cur} sign={sign} />;
+  const ready = r.status !== "needs_setup";
+  const short = r.status === "shortfall";
+  const usedUp = !short && (r.todayRemaining ?? 0) === 0 && (r.dailyAllowance ?? 0) > 0;
+
+  const spent = [["Spent today", d.spentToday], ["This week", d.spentWeek], ["This period", d.spentPeriod]] as const;
+  // an amount is never cut off: three columns only while every figure fits, otherwise one per row
+  const longSums = spent.some(([, v]) => formatMoney(v, cur, { compact: true }).length > 9);
+
+  const has = (kind: string) => d.l.schedules.some((s) => s.kind === kind && s.active);
+  const steps = [
+    { ok: has("income"), text: "Add your salary or other income", href: "/bills" },
+    { ok: has("bill"), text: "Add rent, EMIs and other bills", href: "/bills" },
+    { ok: d.goalRows.length > 0, text: "Set a savings goal", href: "/goals" },
+  ].filter((s) => !s.ok);
+
+  const working = ([
+    ["In your accounts now", r.availableNow, ""], ["Income still to come", r.confirmedIncome, "+"], ["Other money coming in", r.futureInflows, "+"],
+    ["Bills still to pay", r.unpaidBills, "−"], ["Payments already dated ahead", r.futureOutflows, "−"], ["Savings still to set aside", r.savingsReserve, "−"],
+  ] as const).filter(([, v], i) => i === 0 || (v ?? 0) !== 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">{name ? `Hi ${name} · ` : ""}{fmtDate(d.today)} · budget period {fmtDate(r.periodStart)} – {fmtDate(r.periodEnd)}</p>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/transactions/new?type=expense" className="btn-primary"><Plus size={16} /> Expense</Link>
-          <Link href="/transactions/new?type=income" className="btn-ghost"><ArrowDownCircle size={16} /> Income</Link>
-          <Link href="/bills" className="btn-ghost"><CalendarClock size={16} /> Bills</Link>
-          <Link href="/import" className="btn-ghost"><Upload size={16} /> Import</Link>
+    <div>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.015em]">Today</h1>
+          <p className="text-[0.9375rem] text-ink-2">{weekday(d.today)}</p>
         </div>
-      </div>
+        <div className="hidden gap-2 md:flex">
+          <Link href="/import" className="btn-quiet"><Upload size={17} strokeWidth={1.75} aria-hidden /> Import</Link>
+          <Link href="/transactions/new?type=income" className="btn-ghost"><ArrowDownLeft size={17} strokeWidth={1.75} aria-hidden /> Add income</Link>
+          <Link href="/transactions/new?type=expense" className="btn-primary"><Plus size={18} aria-hidden /> Add expense</Link>
+        </div>
+      </header>
 
-      {d.pendingReview > 0 && (
-        <section className="card flex flex-wrap items-center justify-between gap-3 border-lime/40 animate-in" aria-label="Transactions to review" data-testid="review-card-dash">
-          <div><p className="font-medium">{d.pendingReview} new transaction{d.pendingReview === 1 ? "" : "s"} to label</p>
-            <p className="text-sm text-muted">Captured from your bank alerts — tell us what they were for.</p></div>
-          <Link href="/review" className="btn-primary">Review</Link>
-        </section>
-      )}
-
-      {setup.done < setup.total && r.status !== "needs_setup" && (
-        <section className="card flex flex-wrap items-center justify-between gap-3 border-forest-700 animate-in" aria-label="Finish setting up">
-          <div className="min-w-0"><p className="font-medium">Finish setting up ({setup.done}/{setup.total})</p>
-            <p className="text-sm text-muted">{setup.next}</p></div>
-          <Link href={setup.href} className="btn-ghost">Continue</Link>
-        </section>
-      )}
-
-      {r.status === "needs_setup" ? (
-        <section className="card-green" aria-labelledby="hero">
-          <h1 id="hero" className="font-display text-3xl">Let’s set up your starting point</h1>
-          <p className="mt-2 text-sm text-cream/80">We can’t tell you what’s safe to spend until we know your balance — we won’t guess it as zero.</p>
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
-          <Link href="/accounts" className="btn-primary mt-5">Set starting balance</Link>
-        </section>
-      ) : (
-        <section className="card-green hero-glow animate-in" aria-labelledby="hero">
-          <p id="hero" className="relative text-xs font-medium uppercase tracking-widest text-mint">Safe to spend today</p>
-          <p className={`relative mt-2 font-display text-[clamp(2.25rem,12vw,3.5rem)] leading-none tracking-tight sm:text-7xl ${r.status === "shortfall" ? "text-danger" : "text-lime"}`} data-testid="hero-amount">
-            <Money minor={r.status === "shortfall" ? 0 : r.todayRemaining} currency={cur} compact />
-          </p>
-          <div className="relative mt-4 flex items-center justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-2">
-              {r.status === "shortfall" ? <Badge tone="danger">Shortfall this period</Badge>
-                : (r.todayRemaining ?? 0) === 0 && (r.dailyAllowance ?? 0) > 0 ? <Badge tone="warn">Today’s allowance used</Badge>
-                : <Badge tone="ok">On track</Badge>}
-              {r.status !== "shortfall" && (
-                <div data-testid="hero-sub">
-                  <p className="text-sm text-cream/80">
-                    Daily allowance <strong className="text-cream">{m(r.dailyAllowance)}</strong> for {r.remainingDays} day{r.remainingDays === 1 ? "" : "s"} (including today){r.netSpentToday ? <> · spent today {m(r.netSpentToday)}</> : null}
-                    {r.allowanceFromTomorrow !== null && <> · from tomorrow {m(r.allowanceFromTomorrow)}/day</>}
-                  </p>
-                  {(r.remainder ?? 0) > 0 && <p className="mt-1 text-xs text-muted">{m(r.remainder)} of rounding remainder stays unallocated.</p>}
-                </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-8">
+          {!ready ? (
+            <section className="rounded-[1.25rem] bg-hero p-6 text-hero-ink sm:p-8" aria-labelledby="hero">
+              <h2 id="hero" className="text-2xl font-semibold leading-tight">Let’s set up your starting point</h2>
+              <p className="mt-2 max-w-[52ch] text-hero-2">Tell us what’s in your account and we can work out what’s safe to spend. We won’t guess it as zero.</p>
+              <ul className="mt-4 space-y-1">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+              <Link href="/accounts" className="btn mt-6 bg-hero-accent text-[#14210a]">Set starting balance</Link>
+            </section>
+          ) : (
+            <section className="rounded-[1.25rem] bg-hero p-5 text-hero-ink sm:p-8" aria-labelledby="hero">
+              <h2 id="hero" className="text-lg font-medium text-hero-2">{short ? "Nothing safe to spend today" : "Safe to spend today"}</h2>
+              <p className={`mt-1 font-semibold leading-none tracking-[-0.03em] [font-size:clamp(2.75rem,14vw,4.75rem)] ${short ? "text-[#ffb0a8]" : "text-hero-accent"}`} data-testid="hero-amount">
+                <Money minor={short ? 0 : r.todayRemaining} currency={cur} />
+              </p>
+              {short ? (
+                <p className="mt-4 max-w-[56ch] text-[#ffd0ca]" role="status" data-testid="shortfall">
+                  You’re {m(r.shortfall)} short once bills and savings are covered before {day(r.periodEnd)}. Move a bill, trim savings, or add income you’re expecting.
+                </p>
+              ) : (
+                <p className="mt-3 max-w-[56ch] text-hero-2" data-testid="hero-sub">
+                  {r.netSpentToday ? <>You’ve spent {m(r.netSpentToday)} of today’s {m(r.dailyAllowance)}. </> : <>That’s today’s share, with {r.remainingDays} {r.remainingDays === 1 ? "day" : "days"} to go. </>}
+                  {usedUp && "Today’s allowance is used up. "}
+                  {r.allowanceFromTomorrow !== null && <>Tomorrow you’d have {m(r.allowanceFromTomorrow)}.</>}
+                </p>
               )}
-            </div>
-            {r.status === "ok" && (r.dailyAllowance ?? 0) > 0 && (
-              <AllowanceRing fraction={(r.todayRemaining ?? 0) / r.dailyAllowance!} label={`${formatMoney(r.todayRemaining ?? 0, cur)} of today’s ${formatMoney(r.dailyAllowance!, cur)} allowance left`} tone={(r.todayRemaining ?? 0) === 0 ? "warn" : "lime"} />
+              <div className="mt-7"><MonthStrip days={d.days} today={d.today} allowance={r.dailyAllowance ?? 0} nextAllowance={r.allowanceFromTomorrow} currency={cur} /></div>
+            </section>
+          )}
+
+          {ready && r.unknownAmounts > 0 && (
+            <Notice title="Estimate incomplete." testid="incomplete-estimate">{r.unknownAmounts} upcoming {r.unknownAmounts === 1 ? "item has" : "items have"} no amount, so today’s figure is optimistic. <Link href="/bills" className="font-semibold underline">Add the amounts</Link></Notice>
+          )}
+
+          {ready && (
+            <section aria-label="Spending so far" className={`grid divide-line rounded-2xl border border-line bg-surface ${longSums ? "divide-y" : "grid-cols-3 divide-x"}`}>
+              {spent.map(([label, v]) => (
+                <div key={label} className={longSums ? "flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-3" : "px-3 py-4 sm:px-5"}><p className="text-sm text-muted">{label}</p><p className="text-lg font-semibold sm:text-xl">{m(v)}</p></div>
+              ))}
+            </section>
+          )}
+
+          {ready && (
+            <section aria-labelledby="calc">
+              <SectionTitle id="calc">How we got there</SectionTitle>
+              <dl className="card py-2">
+                {working.map(([label, v, s]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-4 py-2.5"><dt className="text-ink-2">{label}</dt><dd className="tabular font-medium">{s && <span className="mr-0.5 text-muted">{s}</span>}{m(v)}</dd></div>
+                ))}
+                <div className="flex items-baseline justify-between gap-4 border-t border-line-strong py-3"><dt className="font-semibold">Left to spend until {day(r.periodEnd)}</dt><dd className="text-lg font-semibold text-accent-ink" data-testid="spendable-total">{m(r.safeToSpend)}</dd></div>
+                {!short && <div className="flex items-baseline justify-between gap-4 pb-2.5 text-ink-2"><dt>Shared over {r.remainingDays} {r.remainingDays === 1 ? "day" : "days"}, today included</dt><dd className="font-medium">{m(r.dailyAllowance)} a day</dd></div>}
+              </dl>
+              <p className="mt-3 text-sm text-muted">
+                If you spent nothing more you’d have {m(r.projectedEnd)} on {day(r.periodEnd)}{(r.expectedIncome ?? 0) > 0 && <>, or {m(r.projectedEndWithExpected)} if the uncertain income arrives</>}. This is a budgeting estimate, not financial advice.
+              </p>
+            </section>
+          )}
+
+          <section aria-labelledby="rec">
+            <SectionTitle id="rec" action={d.recent.length > 0 && <Link href="/transactions" className="link">See all</Link>}>Latest activity</SectionTitle>
+            {d.recent.length === 0 ? <Empty icon={ReceiptText} title="Nothing here yet" action={<Link href="/transactions/new?type=expense" className="btn-primary">Add an expense</Link>}>Add what you spend as you go, or import a bank statement.</Empty> : (
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{d.recent.map((t) => {
+                const c = t.category_id ? d.catMap.get(t.category_id) : undefined;
+                return (
+                  <li key={t.id}><Link href={`/transactions/${t.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-raised/60">
+                    <CategoryIcon name={c?.name} color={c?.color} type={t.type} />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{payee(t.merchant) || t.description || c?.name || "Expense"}</span>
+                      <span className="flex items-center gap-1.5 text-sm text-muted">{relative(t.txn_date, d.today)}{t.status !== "posted" && <Badge tone={t.status === "pending" ? "warn" : "muted"}>{t.status}</Badge>}</span></span>
+                    <Money minor={t.type === "expense" ? -t.amount_minor : t.amount_minor} currency={cur} sign={t.type !== "transfer"} tone={t.type !== "transfer"} className="font-semibold" />
+                  </Link></li>
+                );
+              })}</ul>
             )}
-          </div>
-          {r.status === "shortfall" && (
-            <p className="relative mt-4 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger" role="status" data-testid="shortfall">
-              You’re <strong>{m(r.shortfall)}</strong> short for this period once bills, savings and upcoming payments are covered. Review your commitments below.
-            </p>
-          )}
-          <div className="relative mt-5"><Progress value={d.progress} label="Budget period progress" /></div>
-          <p className="relative mt-2 text-xs text-muted">{Math.round(d.progress * 100)}% of the period has passed. This is a budgeting estimate, not financial advice.</p>
-        </section>
-      )}
-
-      {r.status !== "needs_setup" && r.unknownAmounts > 0 && (
-        <div className="rounded-2xl border border-warn/50 bg-warn/10 p-4 text-sm text-warn" role="status" data-testid="incomplete-estimate">
-          <strong>Estimate incomplete:</strong> {r.unknownAmounts} upcoming bill{r.unknownAmounts === 1 ? " has" : "s have"} no amount, so the allowance above is optimistic. <Link href="/bills" className="underline">Add the amounts</Link>.
+          </section>
         </div>
-      )}
 
-      {d.l.assumptions.length > 0 && (
-        <div className="card border-warn/40 text-sm" role="note">
-          <p className="mb-1 font-medium text-warn">Assumptions in this estimate</p>
-          <ul className="list-disc pl-5 text-muted">{d.l.assumptions.slice(0, 5).map((a) => <li key={a.text}>{a.text}</li>)}</ul>
-        </div>
-      )}
-
-      {r.status !== "needs_setup" && (
-        <section className="card" aria-labelledby="calc">
-          <h2 id="calc" className="mb-3 font-medium">How we got there</h2>
-          <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-            {([
-              ["Available funds now (actual)", r.availableNow, "+"],
-              ["Confirmed income still to arrive", r.confirmedIncome, "+"],
-              ["Future-dated money in", r.futureInflows, "+"],
-              ["Unpaid bills (incl. overdue)", r.unpaidBills, "−"],
-              ["Future-dated payments", r.futureOutflows, "−"],
-              ["Savings still to set aside", r.savingsReserve, "−"],
-            ] as const).map(([label, v, s]) => (
-              <div key={label} className="flex justify-between gap-4 border-b border-line/60 py-1.5">
-                <dt className="text-muted">{s} {label}</dt><dd className="font-medium">{m(v)}</dd>
-              </div>
-            ))}
-            <div className="flex justify-between gap-4 py-1.5 sm:col-span-2"><dt className="font-medium">= Spendable until {fmtDate(r.periodEnd)}</dt><dd className="font-semibold text-lime" data-testid="spendable-total">{m(r.safeToSpend)}</dd></div>
-          </dl>
-          <div className="mt-4 grid gap-3 rounded-xl bg-ink-900 p-3 text-sm sm:grid-cols-2">
-            <div><p className="text-xs uppercase text-muted">Projected balance on {fmtDate(r.periodEnd)} (estimate)</p><p className="mt-1 text-lg">{m(r.projectedEnd)}</p><p className="text-xs text-muted">if you spend nothing more</p></div>
-            <div><p className="text-xs uppercase text-muted">…including uncertain income</p><p className="mt-1 text-lg">{m(r.projectedEndWithExpected)}</p><p className="text-xs text-muted">{(r.expectedIncome ?? 0) > 0 ? `${formatMoney(r.expectedIncome!, cur)} not guaranteed` : "none expected"}</p></div>
-          </div>
-        </section>
-      )}
-
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        {([["Today", d.spentToday], ["This week", d.spentWeek], ["This period", d.spentPeriod]] as const).map(([label, v]) => (
-          <div key={label} className="card animate-in !p-3 sm:!p-5"><p className="text-[10px] uppercase leading-tight tracking-wide text-muted sm:text-xs">Spent · {label}</p><p className="mt-1 truncate text-base sm:text-2xl">{m(v)}</p></div>
-        ))}
-      </div>
-
-      <section className="card animate-in" aria-labelledby="wk">
-        <h2 id="wk" className="mb-4 font-medium">Last 7 days</h2>
-        <WeekBars currency={cur} allowance={r.status === "ok" ? r.dailyAllowance : null}
-          days={d.week7.map((x) => ({ label: new Date(x.date + "T00:00:00Z").toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }).slice(0, 2), value: x.value, today: x.today }))} />
-      </section>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="card" aria-labelledby="inc">
-          <h2 id="inc" className="mb-3 font-medium">Income this period</h2>
-          <p className="text-2xl">{m(d.incomeReceived)} <span className="text-sm text-muted">received</span></p>
-          <p className="mt-1 text-sm text-muted">{d.incomeExpectedTotal > 0 ? <>{m(d.incomeExpectedTotal)} confirmed expected in total</> : "No expected income scheduled."}</p>
-        </section>
-        <section className="card" aria-labelledby="sav">
-          <h2 id="sav" className="mb-3 font-medium">Savings progress</h2>
-          {d.goalRows.length === 0 ? <p className="text-sm text-muted">No goals yet. <Link href="/goals" className="text-lime underline">Create one</Link></p> : (
-            <ul className="space-y-3">{d.goalRows.map((g) => (
-              <li key={g.id}><div className="mb-1 flex justify-between text-sm"><span>{g.name}</span><span className="text-muted">{m(g.saved)} / {m(g.target_minor)}</span></div><Progress value={g.saved / g.target_minor} label={`${g.name} progress`} /></li>
-            ))}</ul>
+        <aside className="min-w-0 space-y-8" aria-label="Coming up and progress">
+          {d.pendingReview > 0 && (
+            <Link href="/review" data-testid="review-card-dash" className="flex items-center gap-3 rounded-2xl bg-accent-soft p-4 transition-colors duration-150 hover:bg-accent/20">
+              <span className="tabular grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-lg font-semibold text-on-accent">{d.pendingReview}</span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{d.pendingReview === 1 ? "1 new transaction" : `${d.pendingReview} new transactions`}</span><span className="block text-sm text-ink-2">Say what {d.pendingReview === 1 ? "it was" : "they were"} for</span></span>
+              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+            </Link>
           )}
-        </section>
-      </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="card" aria-labelledby="up">
-          <h2 id="up" className="mb-3 font-medium">Coming up (14 days)</h2>
-          {d.upcoming.length === 0 ? <Empty title="Nothing due soon">Add bills in <Link href="/bills" className="text-lime underline">Bills & income</Link>.</Empty> : (
-            <ul className="divide-y divide-line/60">{d.upcoming.map((o) => (
-              <li key={o.key} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span className="flex items-center gap-2">{o.kind === "bill" ? <ArrowUpCircle size={16} className="text-warn" aria-hidden /> : <ArrowDownCircle size={16} className="text-mint" aria-hidden />}{o.name}
-                  {o.overdue ? <Badge tone="danger">overdue</Badge> : <span className="text-xs text-muted">{fmtDate(o.dueDate)}</span>}{o.kind === "income" && o.certainty === "expected" && <Badge tone="warn">uncertain</Badge>}</span>
-                <Money minor={o.amount} currency={cur} />
-              </li>
-            ))}</ul>
+          {ready && steps.length > 0 && (
+            <section aria-labelledby="setup">
+              <SectionTitle id="setup">Make it more accurate</SectionTitle>
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{steps.map((s) => (
+                <li key={s.text}><Link href={s.href} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-[0.9375rem] font-medium hover:bg-raised/60">{s.text}<ChevronRight size={18} className="shrink-0 text-muted" aria-hidden /></Link></li>))}</ul>
+            </section>
           )}
-        </section>
-        <section className="card" aria-labelledby="cat">
-          <h2 id="cat" className="mb-3 font-medium">Spending by category</h2>
-          {d.byCategory.length === 0 ? <p className="text-sm text-muted">No spending yet this period.</p> : (
-            <>
-              <ShareBar parts={d.byCategory} />
-              <ul className="mt-4 space-y-2">{d.byCategory.slice(0, 6).map((c) => (
-                <li key={c.id ?? "none"} className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><CategoryDot color={c.color} />{c.name}<span className="text-xs text-muted">{Math.round((c.amount / d.spentPeriod) * 100)}%</span></span><Money minor={c.amount} currency={cur} /></li>
-              ))}</ul>
-            </>
-          )}
-        </section>
-      </div>
 
-      <section className="card" aria-labelledby="rec">
-        <div className="mb-3 flex items-center justify-between"><h2 id="rec" className="font-medium">Recent transactions</h2><Link href="/transactions" className="text-sm text-lime underline">View all</Link></div>
-        {d.recent.length === 0 ? <Empty title="No transactions yet">Add an expense or import a CSV statement.</Empty> : (
-          <ul className="divide-y divide-line/60">{d.recent.map((t) => (
-            <li key={t.id}><Link href={`/transactions/${t.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-lime">
-              <span className="flex min-w-0 items-center gap-2"><CategoryDot color={t.category_id ? d.catMap.get(t.category_id)?.color : undefined} /><span className="truncate">{t.merchant || t.description || t.type}</span>
-                {t.status !== "posted" && <Badge tone={t.status === "pending" ? "warn" : "muted"}>{t.status}</Badge>}</span>
-              <span className="flex shrink-0 items-center gap-3"><span className="text-xs text-muted">{fmtDate(t.txn_date)}</span>
-                <Money minor={t.type === "expense" ? -t.amount_minor : t.type === "transfer" ? t.amount_minor : t.amount_minor} currency={cur} sign={t.type !== "transfer"} tone={t.type !== "transfer"} /></span>
-            </Link></li>
-          ))}</ul>
-        )}
-      </section>
+          <section aria-labelledby="up">
+            <SectionTitle id="up" action={<Link href="/bills" className="link">All bills</Link>}>Coming up</SectionTitle>
+            {d.upcoming.length === 0 ? <p className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 text-[0.9375rem] text-ink-2"><CalendarCheck size={20} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden />Nothing due in the next two weeks</p> : (
+              <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{d.upcoming.slice(0, 6).map((o) => (
+                <li key={o.key} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0"><span className="block truncate font-medium">{o.name}</span>
+                    <span className={`text-sm ${o.overdue ? "font-medium text-negative" : "text-muted"}`}>{o.overdue ? `Overdue since ${day(o.dueDate)}` : relative(o.dueDate, d.today)}{o.kind === "income" && o.certainty === "expected" && ", not certain"}</span></span>
+                  {o.amount ? <Money minor={o.kind === "income" ? o.amount : -o.amount} sign currency={cur} tone className="font-semibold" /> : <span className="text-sm text-caution">No amount</span>}
+                </li>))}</ul>
+            )}
+          </section>
+
+          {d.byCategory.length > 0 && (
+            <section aria-labelledby="cat">
+              <SectionTitle id="cat" action={<Link href="/insights" className="link">Insights</Link>}>Where it went</SectionTitle>
+              <ul className="card space-y-4">{d.byCategory.slice(0, 5).map((c) => (
+                <li key={c.id ?? "none"}>
+                  <div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium">{c.name}</span><Money minor={c.amount} currency={cur} className="text-ink-2" /></div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (c.amount / d.byCategory[0]!.amount) * 100)}%`, background: c.color }} /></div>
+                </li>))}</ul>
+            </section>
+          )}
+
+          {d.goalRows.length > 0 && (
+            <section aria-labelledby="sav">
+              <SectionTitle id="sav" action={<Link href="/goals" className="link">Savings</Link>}>Saving for</SectionTitle>
+              <ul className="card space-y-4">{d.goalRows.slice(0, 4).map((g) => (
+                <li key={g.id}><div className="mb-1.5 flex items-baseline justify-between gap-3"><span className="truncate font-medium">{g.name}</span><span className="shrink-0 text-sm text-muted">{m(g.saved)} of {m(g.target_minor)}</span></div><Progress value={g.saved / g.target_minor} label={`${g.name} progress`} /></li>))}</ul>
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

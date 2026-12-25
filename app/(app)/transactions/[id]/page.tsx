@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
-import { PageHeader, Badge } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { ConfirmButton } from "@/components/form";
 import { TransactionForm } from "@/features/transactions/TransactionForm";
 import { formatMoney, toInputString } from "@/domain/finance/money";
@@ -27,15 +29,14 @@ export default async function TxDetail({ params }: { params: Promise<{ id: strin
   if (!data) notFound();
   const { t } = data;
   const amt = toInputString(Number(t.amount_minor), data.cur);
+  const source = t.source === "csv" ? "From an imported statement" : t.source === "integration" ? "Captured from a bank alert" : "Added by you";
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Transaction" subtitle={`Source: ${t.source}${t.import_batch_id ? " (CSV import)" : ""}`}
-        actions={<><Badge tone={t.status === "posted" ? "ok" : t.status === "pending" ? "warn" : "muted"}>{String(t.status)}</Badge>
-          <ConfirmButton action={deleteTransactionAction} fields={{ id }} label="Delete" title="Delete this transaction?" message="This permanently removes it and updates your balance, budgets and charts. A bill or income linked to it becomes unpaid again." /></>} />
-      <div className="card">
-        <TransactionForm accounts={data.accounts} categories={data.cats} refundable={data.refundable.filter((r) => r.id !== id)}
-          initial={{ id, type: String(t.type), status: String(t.status), amount: amt, date: String(t.txn_date), accountId: String(t.account_id), toAccountId: String(t.transfer_account_id ?? ""), categoryId: String(t.category_id ?? ""), description: String(t.description ?? ""), merchant: String(t.merchant ?? ""), notes: String(t.notes ?? ""), originalTransactionId: String(t.refund_of_id ?? "") }} />
-      </div>
+    <div className="mx-auto max-w-[40rem]">
+      <Link href="/transactions" className="btn-quiet -ml-3 mb-2"><ArrowLeft size={18} aria-hidden />Transactions</Link>
+      <PageHeader title="Edit transaction" subtitle={source}
+        actions={<ConfirmButton action={deleteTransactionAction} fields={{ id }} label={<><Trash2 size={17} strokeWidth={1.75} aria-hidden />Delete</>} title="Delete this transaction?" message="Your balance, budgets and charts update straight away. If it paid a bill, that bill becomes unpaid again. This can’t be undone." />} />
+      <TransactionForm accounts={data.accounts} categories={data.cats} refundable={data.refundable.filter((r) => r.id !== id)}
+        initial={{ id, type: String(t.type), status: String(t.status), amount: amt, date: String(t.txn_date), accountId: String(t.account_id), toAccountId: String(t.transfer_account_id ?? ""), categoryId: String(t.category_id ?? ""), description: String(t.description ?? ""), merchant: String(t.merchant ?? ""), notes: String(t.notes ?? ""), originalTransactionId: String(t.refund_of_id ?? "") }} />
     </div>
   );
 }

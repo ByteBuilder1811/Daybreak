@@ -2,25 +2,23 @@
 
 A mobile-first personal finance app (installable PWA). It answers one question — *how much can I safely spend today?* — from your real balance, upcoming bills, income and savings goals, and it can record payments automatically from your bank's SMS alerts. India-first (INR, `Asia/Kolkata`), with currency and timezone configurable.
 
+<p align="center"><img src="docs/screenshots/dashboard-desktop.png" width="860" alt="Today screen on desktop, light theme" /></p>
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="230" alt="Dashboard: safe to spend today, allowance ring" />
-  <img src="docs/screenshots/review-popup.png" width="230" alt="Popup asking what a captured payment was for" />
-  <img src="docs/screenshots/transactions.png" width="230" alt="Transactions grouped by day with auto-captured entries" />
+  <img src="docs/screenshots/dashboard.png" width="250" alt="Today screen on a phone: safe to spend, and the month strip" />
+  <img src="docs/screenshots/transactions.png" width="250" alt="Transactions grouped by day" />
+  <img src="docs/screenshots/bills.png" width="250" alt="Bills due this period" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/dashboard-week.png" width="230" alt="Last 7 days spending versus daily allowance" />
-  <img src="docs/screenshots/insights.png" width="230" alt="Insights: spending by category" />
-  <img src="docs/screenshots/auto-capture.png" width="230" alt="Auto-capture settings and setup" />
+  <img src="docs/screenshots/review-popup.png" width="250" alt="Asking what a captured payment was for" />
+  <img src="docs/screenshots/insights.png" width="250" alt="Spending insights" />
+  <img src="docs/screenshots/reliability-lab.png" width="250" alt="Payment reliability lab results" />
 </p>
-<p align="center">
-  <img src="docs/screenshots/reliability-lab.png" width="230" alt="Payment reliability lab scenarios" />
-  <img src="docs/screenshots/reliability-lab-inspect.png" width="230" alt="Event list and ledger of one simulated payment" />
-</p>
-<p align="center"><img src="docs/screenshots/dashboard-desktop.png" width="720" alt="Desktop dashboard" /></p>
 
 ## Features
 - **Safe-to-spend today** — one prominent number with a transparent "how we got there" breakdown: available funds + confirmed income − unpaid bills − savings still to set aside, divided across the remaining days. Shortfalls are shown explicitly, and a missing balance is "setup needed", never ₹0.
 - **Correct money handling** — integer-paise arithmetic; pending, posted, refunded and transferred money is never double-counted; bills are only "paid" when a payment is recorded; uncertain income is never treated as guaranteed.
+- **Month strip** — every day of the budget period in one view: what you spent, today, and the bills and income still to come. Drag, tap or use the arrow keys to read a day.
+- **Dark and light themes** — dark by default, light for daylight, or match the phone.
 - **Bills, income and savings goals** — recurring schedules (month-end safe), overdue tracking, planned versus actually-moved savings.
 - **Budgets and insights** — category and overall budgets with warnings, spending by category, weekly trends, income versus spending.
 - **CSV import** — column mapping, row-level errors, duplicate detection that keeps legitimate identical rows, and a preview before anything is saved.

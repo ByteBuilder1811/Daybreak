@@ -1,24 +1,25 @@
 "use client";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const axis = { stroke: "#8fa399", fontSize: 12 };
-const tip = { contentStyle: { background: "#111815", border: "1px solid #22302a", borderRadius: 12, color: "#f2efe6" } };
-const fmtVal = (sym: string) => (v: unknown) => `${sym}${Number(v).toLocaleString("en-IN")}`;
+const tick = { fill: "var(--muted)", fontSize: 12 };
+const tip = { contentStyle: { background: "var(--surface)", border: "1px solid var(--line-strong)", borderRadius: 12, color: "var(--ink)", boxShadow: "var(--shadow)" }, itemStyle: { color: "var(--ink-2)" }, labelStyle: { fontWeight: 600 }, cursor: { fill: "var(--raised)" } };
+const fmt = (sym: string) => (v: unknown) => `${sym}${Number(v).toLocaleString("en-IN")}`;
+const short = (sym: string) => (v: number) => (v >= 100000 ? `${sym}${+(v / 100000).toFixed(1)}L` : v >= 1000 ? `${sym}${+(v / 1000).toFixed(1)}k` : `${sym}${v}`);
 
-export function CategoryPie({ data, symbol }: { data: { name: string; value: number; color: string }[]; symbol: string }) {
+/** The page's main chart. Spending carries the accent; income is the quiet comparison. */
+export function IncomeExpense({ data, symbol }: { data: { label: string; income: number; spending: number }[]; symbol: string }) {
   return (
-    <div role="img" aria-label={`Spending by category: ${data.map((d) => `${d.name} ${fmtVal(symbol)(d.value)}`).join(", ")}`} className="h-64">
-      <ResponsiveContainer><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2} stroke="none">{data.map((d) => <Cell key={d.name} fill={d.color} />)}</Pie><Tooltip {...tip} formatter={fmtVal(symbol)} /></PieChart></ResponsiveContainer>
+    <div role="img" aria-label={`Income and spending: ${data.map((d) => `${d.label}, in ${fmt(symbol)(d.income)}, out ${fmt(symbol)(d.spending)}`).join("; ")}`} className="h-72">
+      <ResponsiveContainer><BarChart data={data} barGap={4} margin={{ left: -8, right: 0, top: 8 }}><CartesianGrid stroke="var(--line)" vertical={false} /><XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} /><YAxis tick={tick} tickLine={false} axisLine={false} tickFormatter={short(symbol)} width={56} /><Tooltip {...tip} formatter={fmt(symbol)} />
+        <Bar dataKey="income" name="Income" fill="var(--line-strong)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} /><Bar dataKey="spending" name="Spending" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} /></BarChart></ResponsiveContainer>
     </div>
   );
 }
-export function IncomeExpense({ data, symbol }: { data: { label: string; income: number; spending: number }[]; symbol: string }) {
+export function Weeks({ data, symbol }: { data: { label: string; spending: number }[]; symbol: string }) {
   return (
-    <div role="img" aria-label="Income versus spending per month" className="h-64"><ResponsiveContainer><BarChart data={data}><CartesianGrid stroke="#22302a" vertical={false} /><XAxis dataKey="label" {...axis} /><YAxis {...axis} tickFormatter={(v) => `${symbol}${v >= 1000 ? v / 1000 + "k" : v}`} /><Tooltip {...tip} formatter={fmtVal(symbol)} /><Legend /><Bar dataKey="income" name="Income" fill="#6ee7b7" radius={[6, 6, 0, 0]} /><Bar dataKey="spending" name="Spending" fill="#c4f25a" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
-  );
-}
-export function Trend({ data, symbol }: { data: { label: string; spending: number }[]; symbol: string }) {
-  return (
-    <div role="img" aria-label="Weekly spending trend" className="h-64"><ResponsiveContainer><LineChart data={data}><CartesianGrid stroke="#22302a" vertical={false} /><XAxis dataKey="label" {...axis} /><YAxis {...axis} tickFormatter={(v) => `${symbol}${v >= 1000 ? v / 1000 + "k" : v}`} /><Tooltip {...tip} formatter={fmtVal(symbol)} /><Line dataKey="spending" name="Spending" stroke="#c4f25a" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></div>
+    <div role="img" aria-label={`Weekly spending: ${data.map((d) => `week of ${d.label} ${fmt(symbol)(d.spending)}`).join(", ")}`} className="h-36">
+      <ResponsiveContainer><BarChart data={data} margin={{ left: 0, right: 0, top: 8 }}><XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} interval="preserveStartEnd" /><Tooltip {...tip} formatter={fmt(symbol)} labelFormatter={(l) => `Week from ${l}`} />
+        <Bar dataKey="spending" name="Spending" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>{data.map((d, i) => <Cell key={d.label} fill={i === data.length - 1 ? "var(--accent)" : "var(--line-strong)"} />)}</Bar></BarChart></ResponsiveContainer>
+    </div>
   );
 }

@@ -57,11 +57,11 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
     <div className="space-y-3 text-sm" data-testid="push-toggle" data-status={status}>
       {status === "checking" && <p className="text-muted">Checking this device…</p>}
       {status === "unsupported" && <p className="text-muted">This browser can’t receive push notifications. Try Chrome on Android, or install the app to your iPhone home screen first.</p>}
-      {status === "ios-install" && <p className="text-muted">On iPhone, notifications work only for the installed app: tap Share → <strong className="text-cream">Add to Home Screen</strong>, open Daybreak from your home screen, then come back here.</p>}
-      {status === "blocked" && <p className="text-warn">Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.</p>}
+      {status === "ios-install" && <p className="text-muted">On iPhone, notifications work only for the installed app: tap Share → <strong className="text-ink">Add to Home Screen</strong>, open Daybreak from your home screen, then come back here.</p>}
+      {status === "blocked" && <p className="text-caution">Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.</p>}
       {status === "off" && <button type="button" className="btn-primary" disabled={pending} onClick={enable}>Turn on payment notifications</button>}
       {status === "on" && (
-        <div className="flex flex-wrap items-center gap-2"><span className="badge border-mint/40 text-mint">On for this device</span>
+        <div className="flex flex-wrap items-center gap-2"><span className="badge border-positive/40 text-positive">On for this device</span>
           <button type="button" className="btn-ghost" disabled={pending} onClick={test}>Send a test</button>
           <button type="button" className="btn-ghost" disabled={pending} onClick={disable}>Turn off</button></div>
       )}

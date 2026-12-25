@@ -49,7 +49,21 @@ import { buildCapturePayload } from "@/server/push";
 describe("push payload", () => {
   it("is short, names the amount and counterparty, and links to the review inbox", () => {
     const p = buildCapturePayload({ type: "expense", amount: 124_900, merchant: "amazon@apl" }, "INR", "abc");
-    expect(p).toMatchObject({ title: "Paid ₹1,249.00 to amazon@apl", url: "/review", tag: "tx-abc" });
-    expect(buildCapturePayload({ type: "income", amount: 500_000, merchant: null }, "INR", "d").title).toBe("Received ₹5,000.00");
+    expect(p).toMatchObject({ title: "Paid ₹1,249 to Amazon", url: "/review", tag: "tx-abc" });
+    expect(buildCapturePayload({ type: "income", amount: 500_000, merchant: null }, "INR", "d").title).toBe("Received ₹5,000");
+  });
+});
+
+import { payee } from "@/lib/payee";
+describe("payee names", () => {
+  it("turns UPI IDs into names and leaves everything else alone", () => {
+    expect(payee("amazon@apl")).toBe("Amazon");
+    expect(payee("apollo.pharmacy@ybl")).toBe("Apollo Pharmacy");
+    expect(payee("9876543210@ybl")).toBe("9876543210@ybl");
+    expect(payee("Cafe Coffee")).toBe("Cafe Coffee");
+    expect(payee("chai point")).toBe("Chai Point");
+    expect(payee("me@home for dinner")).toBe("me@home for dinner");
+    expect(payee("  ")).toBeNull();
+    expect(payee(null)).toBeNull();
   });
 });

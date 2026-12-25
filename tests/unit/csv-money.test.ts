@@ -127,3 +127,15 @@ describe("per-currency precision", () => {
     expect(schemasFor("JPY").txSchema.safeParse({ ...base, amount: "5.5" }).success).toBe(false);
   });
 });
+
+import { accountSchema } from "@/lib/schemas";
+describe("messages a customer can act on", () => {
+  const base = { name: "Main", kind: "bank", openingAsOf: "2026-10-01", includeInSpendable: true };
+  it("explains a bad optional amount or date, and still accepts blanks", () => {
+    const bad = accountSchema.safeParse({ ...base, openingBalance: "12abc" });
+    expect(bad.success ? "" : bad.error.issues[0]!.message).toMatch(/valid amount/);
+    const date = accountSchema.safeParse({ ...base, openingBalance: "10", openingAsOf: "2026-02-30" });
+    expect(date.success ? "" : date.error.issues[0]!.message).toMatch(/valid date/);
+    expect(accountSchema.parse({ ...base, openingBalance: "", openingAsOf: "" })).toMatchObject({ openingBalance: null, openingAsOf: null });
+  });
+});

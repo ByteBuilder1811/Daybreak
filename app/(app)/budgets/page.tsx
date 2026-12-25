@@ -2,8 +2,14 @@ import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
 import { loadFinance } from "@/server/data";
 import { summarize } from "@/domain/finance/engine";
-import { budgetPeriod, addDays } from "@/domain/finance/dates";
-import { Badge, CategoryDot, Money, PageHeader, Progress } from "@/components/ui";
+import { budgetPeriod, addDays, daysInclusive } from "@/domain/finance/dates";
+import { toInputString } from "@/domain/finance/money";
+import { Plus, Target } from "lucide-react";
+import { Sheet } from "@/components/sheet";
+import { MoneyInput } from "@/components/currency";
+import { CategoryIcon } from "@/components/category-icon";
+import { day } from "@/lib/format";
+import { Badge, Empty, Money, PageHeader, Progress, SectionTitle } from "@/components/ui";
 import { ConfirmButton, Field, Form, Submit } from "@/components/form";
 import { deleteBudgetAction, saveBudgetAction, saveCategoryAction } from "@/server/actions";
 
@@ -23,37 +29,62 @@ export default async function Budgets() {
   for (let i = 0; i < 3; i++) { const prev = budgetPeriod(addDays(cursor, -1), d.p.budget_start_day); history.push({ ...prev, spending: summarize(d.l.input.transactions, prev.start, prev.end).spending }); cursor = prev.start; }
   const catMap = new Map(d.cats.map((c) => [c.id, c]));
   const overall = d.budgets.find((b) => b.category_id === null);
-  const item = (b: (typeof d.budgets)[number]) => {
-    const spent = b.category_id ? sum.byCategory.get(b.category_id) ?? 0 : sum.spending;
-    const ratio = spent / b.limit_minor;
-    const tone = ratio >= 1 ? "danger" : ratio * 100 >= b.warn_percent ? "warn" : "lime";
-    const name = b.category_id ? catMap.get(b.category_id)?.name ?? "Category" : "Overall spending";
-    return (
-      <li key={b.id} className="card" data-testid="budget-row">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 font-medium"><CategoryDot color={b.category_id ? catMap.get(b.category_id)?.color : "#c4f25a"} />{name}
-          {tone === "danger" ? <Badge tone="danger">over budget</Badge> : tone === "warn" ? <Badge tone="warn">≥ {b.warn_percent}% used</Badge> : null}</p>
-          <p className="text-sm"><Money minor={spent} currency={d.p.currency} /> of <Money minor={b.limit_minor} currency={d.p.currency} /></p></div>
-        <div className="my-2"><Progress value={ratio} tone={tone} label={`${name} budget used`} /></div>
-        <p className="text-xs text-muted">{spent <= b.limit_minor ? <><Money minor={b.limit_minor - spent} currency={d.p.currency} /> left</> : <><Money minor={spent - b.limit_minor} currency={d.p.currency} /> over</>}</p>
-        <div className="mt-2"><ConfirmButton action={deleteBudgetAction} fields={{ id: b.id }} label="Remove" title="Remove this budget?" message="Your transactions are not affected." /></div>
-      </li>
-    );
-  };
+  const cur = d.p.currency;
+  const left = daysInclusive(d.today, period.end);
+  const rest = d.budgets.filter((b) => b.category_id);
+  const spentOf = (b: (typeof d.budgets)[number]) => (b.category_id ? sum.byCategory.get(b.category_id) ?? 0 : sum.spending);
+  const nameOf = (b: (typeof d.budgets)[number]) => (b.category_id ? catMap.get(b.category_id)?.name ?? "Category" : "Everything");
+  const toneOf = (b: (typeof d.budgets)[number]) => { const r = spentOf(b) / b.limit_minor; return r > 1 ? "danger" as const : r * 100 >= b.warn_percent ? "warn" as const : "accent" as const; };
+  const status = (b: (typeof d.budgets)[number]) => { const over = spentOf(b) - b.limit_minor; return over > 0 ? <span className="font-medium text-negative"><Money minor={over} currency={cur} /> over</span> : <><Money minor={-over} currency={cur} /> left</>; };
+
+  const form = (b?: (typeof d.budgets)[number]) => (
+    <Form action={saveBudgetAction}>
+      {b ? <input type="hidden" name="categoryId" value={b.category_id ?? ""} /> : <Field label="Budget for" name="categoryId"><select name="categoryId" className="input"><option value="">Everything</option>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>}
+      <Field label="Limit each period" name="limit"><MoneyInput big name="limit" required defaultValue={b ? toInputString(b.limit_minor, cur) : ""} /></Field>
+      <Field label="Warn me at" name="warnPercent" hint="Percent of the limit"><input name="warnPercent" type="number" inputMode="numeric" min={1} max={100} defaultValue={b?.warn_percent ?? 80} className="input" /></Field>
+      <Submit className="w-full">Save budget</Submit>
+    </Form>
+  );
+  const edit = (b: (typeof d.budgets)[number]) => (
+    <Sheet trigger="Edit" triggerClass="btn-quiet -mr-2" triggerLabel={`Edit ${nameOf(b)} budget`} title={`${nameOf(b)} budget`}>
+      {form(b)}
+      <div className="mt-4 flex justify-center"><ConfirmButton variant="quiet" action={deleteBudgetAction} fields={{ id: b.id }} label="Remove budget" confirmLabel="Remove" title="Remove this budget?" message="Your transactions aren’t affected." /></div>
+    </Sheet>
+  );
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Budgets" subtitle={`Current period ${period.start} → ${period.end}. Refunds reduce category spending; transfers are ignored.`} />
-      {d.budgets.length === 0 && <p className="card text-sm text-muted">No budgets yet. Set an overall target or a limit per category below.</p>}
-      <ul className="space-y-3">{overall && item(overall)}{d.budgets.filter((b) => b.category_id).map(item)}</ul>
-      <section className="card" aria-labelledby="setb"><h2 id="setb" className="mb-3 font-medium">Set a budget</h2>
-        <Form action={saveBudgetAction} resetOnSuccess className="grid gap-4 sm:grid-cols-4">
-          <Field label="For" name="categoryId"><select id="categoryId" name="categoryId" className="input"><option value="">Overall spending</option>{d.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <Field label="Limit per period" name="limit"><input id="limit" name="limit" required inputMode="decimal" className="input" /></Field>
-          <Field label="Warn at %" name="warnPercent"><input id="warnPercent" name="warnPercent" type="number" min={1} max={100} defaultValue={80} className="input" /></Field>
-          <div className="self-end"><Submit>Save budget</Submit></div></Form></section>
-      <section className="card"><h2 className="mb-3 font-medium">Add category</h2>
-        <Form action={saveCategoryAction} resetOnSuccess className="flex flex-wrap items-end gap-3"><Field label="Name" name="name"><input id="name" name="name" required maxLength={60} className="input" /></Field><Submit>Add</Submit></Form></section>
-      <section className="card"><h2 className="mb-3 font-medium">Previous periods</h2>
-        <ul className="divide-y divide-line/60 text-sm">{history.map((h) => (<li key={h.start} className="flex justify-between py-2"><span>{h.start} → {h.end}</span><span><Money minor={h.spending} currency={d.p.currency} />{overall && <span className={h.spending > overall.limit_minor ? "ml-2 text-danger" : "ml-2 text-mint"}>{h.spending > overall.limit_minor ? "over target" : "within target"}</span>}</span></li>))}</ul></section>
+    <div className="mx-auto max-w-[52rem]">
+      <PageHeader title="Budgets" subtitle={`${day(period.start)} to ${day(period.end)}, ${left} ${left === 1 ? "day" : "days"} left`} actions={<><Sheet trigger="New category" triggerClass="btn-ghost" title="New category"><Form action={saveCategoryAction}><Field label="Name" name="name"><input name="name" required maxLength={60} placeholder="Pets" className="input" /></Field><Submit className="w-full">Add category</Submit></Form></Sheet>
+        <Sheet trigger={<><Plus size={18} aria-hidden />Set a budget</>} triggerClass="btn-primary" title="Set a budget">{form()}</Sheet></>} />
+      {d.budgets.length === 0 && <Empty icon={Target} title="No budgets yet">Set one limit for everything, or for the categories that tend to run away from you.</Empty>}
+      {overall && (
+        <section className="card mb-6" data-testid="budget-row" aria-label="Overall budget">
+          <div className="flex items-start justify-between gap-3"><div><p className="text-ink-2">Spent on everything</p><p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.02em]"><Money minor={spentOf(overall)} currency={cur} /></p></div>{edit(overall)}</div>
+          <div className="mt-5"><Progress value={spentOf(overall) / overall.limit_minor} tone={toneOf(overall)} label="Overall budget used" /></div>
+          <div className="mt-2 flex justify-between gap-3 text-[0.9375rem] text-ink-2"><span>{status(overall)}</span><span>of <Money minor={overall.limit_minor} currency={cur} /></span></div>
+        </section>
+      )}
+      {rest.length > 0 && (
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{rest.map((b) => {
+          const c = catMap.get(b.category_id!);
+          return (
+            <li key={b.id} className="flex items-center gap-3 px-4 py-4" data-testid="budget-row">
+              <CategoryIcon name={c?.name} color={c?.color} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium">{nameOf(b)}</span><span className="shrink-0 text-[0.9375rem] text-ink-2">{status(b)}</span></div>
+                <div className="my-2"><Progress value={spentOf(b) / b.limit_minor} tone={toneOf(b)} label={`${nameOf(b)} budget used`} /></div>
+                <p className="text-sm text-muted"><Money minor={spentOf(b)} currency={cur} /> of <Money minor={b.limit_minor} currency={cur} /></p>
+              </div>
+              {edit(b)}
+            </li>
+          );
+        })}</ul>
+      )}
+      {history.some((h) => h.spending > 0) && (
+        <section className="mt-8" aria-labelledby="hist"><SectionTitle id="hist">Earlier periods</SectionTitle>
+          <ul className="card divide-y divide-line py-1">{history.map((h) => (
+            <li key={h.start} className="flex items-baseline justify-between gap-3 py-3"><span className="text-ink-2">{day(h.start)} to {day(h.end)}</span><span className="flex items-baseline gap-2"><Money minor={h.spending} currency={cur} className="font-medium" />{overall && h.spending > overall.limit_minor && <Badge tone="danger">Over</Badge>}</span></li>))}</ul></section>
+      )}
     </div>
   );
 }

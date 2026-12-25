@@ -4,7 +4,7 @@ import { withPage } from "@/server/page";
 import { checkInvariants, SCENARIOS } from "@/server/lab/sim";
 import { requeueAction, resetLabAction } from "@/server/lab/actions";
 import { requireUser } from "@/server/auth";
-import { Badge, Empty, Money, PageHeader } from "@/components/ui";
+import { Badge, Empty, Money, Notice, PageHeader } from "@/components/ui";
 import { ActionButton, ConfirmButton } from "@/components/form";
 import { LabControls } from "@/features/lab/LabControls";
 
@@ -30,29 +30,29 @@ export default async function Lab({ searchParams }: { searchParams: Promise<{ pa
   const scenarios = Object.entries(SCENARIOS).map(([name, s]) => ({ name, title: s.title, description: s.description }));
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[52rem] space-y-6">
       <PageHeader title="Payment reliability lab" subtitle="Break a simulated ₹1,000 payment and check that money is never counted twice."
         actions={d.payments.length > 0 ? <ConfirmButton action={resetLabAction} fields={{}} label="Reset lab" confirmLabel="Reset" title="Delete all simulated payments?" message="This removes lab data only. Your real accounts and transactions are not touched." /> : undefined} />
-      <p className="rounded-2xl border border-warn/40 bg-warn/10 p-3 text-sm text-warn">Synthetic data only. No real money, bank or payment provider is involved, and nothing here affects your balances.</p>
+      <Notice title="Synthetic data only.">No real money, bank or payment provider is involved, and nothing here affects your balances.</Notice>
 
-      {!process.env.DATABASE_URL && <p className="text-xs text-muted">This instance uses the embedded database, which runs one transaction at a time. True parallel behaviour is verified by the PostgreSQL test suite, or by setting DATABASE_URL.</p>}
+      {!process.env.DATABASE_URL && <p className="text-sm text-muted">This instance uses the embedded database, which runs one transaction at a time. True parallel behaviour is verified by the PostgreSQL test suite, or by setting DATABASE_URL.</p>}
 
       <LabControls scenarios={scenarios} />
 
       <section className="card" aria-labelledby="inv"><h2 id="inv" className="mb-2 font-medium">Invariants across all simulated payments</h2>
-        <ul className="space-y-1 text-sm" data-testid="invariants">{invariants.map((i) => <li key={i.label} className={i.pass ? "text-mint" : "text-danger"}>{i.pass ? "✓" : "✗"} {i.label}</li>)}</ul></section>
+        <ul className="space-y-1 text-sm" data-testid="invariants">{invariants.map((i) => <li key={i.label} className={i.pass ? "text-positive" : "text-negative"}>{i.pass ? "✓" : "✗"} {i.label}</li>)}</ul></section>
 
       {d.dead.length > 0 && (
-        <section className="card border-danger/30" aria-labelledby="dlq"><h2 id="dlq" className="mb-2 font-medium">Dead letter queue</h2>
-          <ul className="divide-y divide-line/60 text-sm">{d.dead.map((e) => (
+        <section className="card border-negative/30" aria-labelledby="dlq"><h2 id="dlq" className="mb-2 font-medium">Dead letter queue</h2>
+          <ul className="divide-y divide-line text-sm">{d.dead.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3 py-2"><Link href={`/lab?payment=${e.payment_id}#inspect`} className="min-w-0"><span className="block">{e.type}</span><span className="block truncate text-xs text-muted">{e.outcome}</span></Link>
               <ActionButton action={requeueAction} fields={{ id: e.id }}>Requeue</ActionButton></li>))}</ul></section>
       )}
 
       <section aria-labelledby="pays"><h2 id="pays" className="mb-2 font-medium">Recent simulated payments</h2>
         {d.payments.length === 0 ? <Empty title="Nothing simulated yet">Run a scenario above.</Empty> : (
-          <ul className="card divide-y divide-line/60 p-0">{d.payments.map((p) => (
-            <li key={p.id}><Link href={`/lab?payment=${p.id}#inspect`} aria-current={p.id === selected ? "true" : undefined} className={`flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-forest-900/50 ${p.id === selected ? "bg-forest-900/60" : ""}`}>
+          <ul className="card divide-y divide-line p-0">{d.payments.map((p) => (
+            <li key={p.id}><Link href={`/lab?payment=${p.id}#inspect`} aria-current={p.id === selected ? "true" : undefined} className={`flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-raised/50 ${p.id === selected ? "bg-raised/60" : ""}`}>
               <span className="min-w-0"><span className="block truncate">{p.label ?? p.id}</span><span className="text-xs text-muted">attempt {p.attempt} · net <Money minor={Number(p.net)} /></span></span>
               <Badge tone={tone(p.status)}>{p.status.replace("_", " ")}</Badge></Link></li>))}</ul>
         )}</section>
@@ -60,7 +60,7 @@ export default async function Lab({ searchParams }: { searchParams: Promise<{ pa
       {selected && (
         <section id="inspect" className="space-y-4" aria-label="Payment detail" data-testid="inspect">
           <div className="card"><h2 className="mb-2 font-medium">Events received</h2>
-            <ul className="divide-y divide-line/60 text-sm">{d.events.map((e) => (
+            <ul className="divide-y divide-line text-sm">{d.events.map((e) => (
               <li key={e.id} className="py-2"><div className="flex items-center justify-between gap-2"><span>{e.type}</span><Badge tone={tone(e.status)}>{e.status}</Badge></div>
                 <p className="text-xs text-muted">{e.provider_event_id} · delivered {e.delivery_count}× · processed in {e.tries} {e.tries === 1 ? "try" : "tries"}{e.outcome ? ` · ${e.outcome}` : ""}</p>
                 {e.status === "dead" && <div className="mt-2"><ActionButton action={requeueAction} fields={{ id: e.id }}>Requeue</ActionButton></div>}</li>))}</ul></div>
@@ -68,7 +68,7 @@ export default async function Lab({ searchParams }: { searchParams: Promise<{ pa
             {d.ledger.length === 0 ? <p className="text-sm text-muted">No money recorded.</p> : (
               <ul className="space-y-1 text-sm">{d.ledger.map((l) => <li key={l.id} className="flex justify-between"><span>{l.kind}{l.refund_id ? ` ${l.refund_id}` : ""}</span><Money minor={Number(l.amount_minor)} sign tone /></li>)}</ul>)}</div>
           <div className="card"><h2 className="mb-2 font-medium">Event log</h2>
-            <ol className="space-y-1.5 text-xs">{d.log.map((l) => <li key={l.id} className={l.level === "error" ? "text-danger" : l.level === "warn" ? "text-warn" : "text-muted"}>{l.message}{l.from_status && l.to_status && l.from_status !== l.to_status ? ` (${l.from_status} → ${l.to_status})` : ""}</li>)}</ol></div>
+            <ol className="space-y-1.5 text-xs">{d.log.map((l) => <li key={l.id} className={l.level === "error" ? "text-negative" : l.level === "warn" ? "text-caution" : "text-muted"}>{l.message}{l.from_status && l.to_status && l.from_status !== l.to_status ? ` (${l.from_status} → ${l.to_status})` : ""}</li>)}</ol></div>
         </section>
       )}
     </div>

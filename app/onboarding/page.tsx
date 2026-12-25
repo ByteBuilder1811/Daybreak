@@ -1,92 +1,85 @@
 import { redirect } from "next/navigation";
+import { Check } from "lucide-react";
 import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
-import { Field, Form, Submit } from "@/components/form";
+import { Field } from "@/components/form";
+import { CurrencyProvider } from "@/components/currency";
+import { Logo } from "@/components/logo";
+import { Money } from "@/components/ui";
 import { AccountFields } from "@/features/accounts/AccountFields";
 import { ScheduleFields } from "@/features/schedules/ScheduleFields";
+import { GoalFields } from "@/features/goal-fields";
+import { StepForm } from "@/features/onboarding-step";
 import { onboardingStepAction, saveAccountAction, saveGoalAction, saveProfileAction, saveScheduleAction } from "@/server/actions";
-import { Money } from "@/components/ui";
 import { SUPPORTED_CURRENCIES } from "@/domain/finance/money";
 
 export const metadata = { title: "Set up" };
 export const dynamic = "force-dynamic";
-const STEPS = ["Preferences", "Balance", "Income", "Bills", "Savings", "Done"];
-
-function Nav({ step, canSkip = true }: { step: number; canSkip?: boolean }) {
-  return (
-    <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4">
-      {step > 0 && <form action={onboardingStepAction}><input type="hidden" name="step" value={step - 1} /><button className="btn-ghost">Back</button></form>}
-      <form action={onboardingStepAction}><input type="hidden" name="step" value={step + 1} /><button className="btn-primary" data-testid="continue">{canSkip ? "Continue" : "Next"}</button></form>
-      {canSkip && step > 0 && <form action={onboardingStepAction}><input type="hidden" name="step" value={step + 1} /><button className="btn-ghost">Skip for now</button></form>}
-    </div>
-  );
-}
+const STEPS = ["About you", "Balance", "Income", "Bills", "Savings"];
+const ZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York", "UTC"];
 
 export default async function Onboarding() {
   const d = await withPage(async (c) => ({
     p: c.profile, today: c.today, cats: await getCategories(c),
     accounts: await c.tx.query<{ id: string; name: string; opening_balance_minor: number | null }>("SELECT id,name,opening_balance_minor FROM accounts ORDER BY created_at"),
     schedules: await c.tx.query<{ id: string; kind: string; name: string; amount_minor: number | null }>("SELECT id,kind,name,amount_minor FROM schedules WHERE active ORDER BY created_at"),
-    goals: await c.tx.query<{ id: string; name: string }>("SELECT id,name FROM savings_goals WHERE NOT archived"),
+    goals: await c.tx.query<{ id: string; name: string; target_minor: number }>("SELECT id,name,target_minor FROM savings_goals WHERE NOT archived"),
   }));
   if (d.p.onboarding_done) redirect("/");
   const step = Math.min(d.p.onboarding_step, 5);
   const accOpts = d.accounts.map((a) => ({ id: a.id, name: a.name }));
-  const list = (kind: string) => d.schedules.filter((s) => s.kind === kind);
+  const of = (kind: string) => d.schedules.filter((s) => s.kind === kind);
+  const blank = (name: string) => ({ name, amount: "", frequency: "monthly", anchor: d.today, end: "", categoryId: "", accountId: "", estimate: false, confirmed: true });
+  const added = (items: { id: string; name: string; amount: number | null }[]) => items.length > 0 && (
+    <ul className="mb-6 divide-y divide-line rounded-xl border border-line" aria-label="Added so far">{items.map((x) => (
+      <li key={x.id} className="flex items-center gap-3 px-3.5 py-2.5"><Check size={18} className="shrink-0 text-positive" aria-hidden /><span className="min-w-0 flex-1 truncate font-medium">{x.name}</span>{x.amount === null ? <span className="text-sm text-caution">No amount</span> : <Money minor={x.amount} currency={d.p.currency} className="text-ink-2" />}</li>))}</ul>
+  );
+  const head = (title: string, text: string) => <><h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.015em]">{title}</h1><p className="mb-7 mt-2 text-ink-2">{text}</p></>;
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
-      <p className="font-display text-2xl text-lime">Daybreak</p>
-      <ol className="my-6 flex gap-1" aria-label="Progress">{STEPS.map((s, i) => <li key={s} aria-current={i === step ? "step" : undefined} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-lime" : "bg-line"}`} title={s} />)}</ol>
-      <div className="card" data-testid={`onboarding-step-${step}`}>
-        {step === 0 && (<>
-          <h1 className="font-display text-3xl">Welcome. Let’s personalise this.</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">We ask for your own numbers so the daily allowance reflects your real situation. Nothing leaves this app; you can skip optional parts and finish later.</p>
-          <Form action={saveProfileAction}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="What should we call you?" name="displayName"><input id="displayName" name="displayName" defaultValue={d.p.display_name ?? ""} className="input" /></Field>
-              <Field label="Currency" name="currency"><select id="currency" name="currency" defaultValue={d.p.currency} className="input">{SUPPORTED_CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
-              <Field label="Timezone" name="timezone" hint="Decides when your day starts."><select id="timezone" name="timezone" defaultValue={d.p.timezone} className="input">{[...new Set([d.p.timezone, "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "America/New_York", "UTC"])].map((z) => <option key={z}>{z}</option>)}</select></Field>
-              <Field label="Budget period starts on day" name="budgetStartDay" hint="Many people use their salary day. 1 = calendar month."><input id="budgetStartDay" name="budgetStartDay" type="number" min={1} max={31} defaultValue={d.p.budget_start_day} className="input" /></Field>
-            </div><div className="mt-4"><Submit>Save preferences</Submit></div>
-          </Form><Nav step={0} /></>)}
-        {step === 1 && (<>
-          <h1 className="font-display text-3xl">Where does your money sit?</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">Your current balance is the starting point. It’s the one number we can’t guess — we never assume zero.</p>
-          {d.accounts.length > 0 && <ul className="mb-4 space-y-1 text-sm">{d.accounts.map((a) => <li key={a.id}>✓ {a.name} — {a.opening_balance_minor === null ? "balance not set" : <Money minor={a.opening_balance_minor} currency={d.p.currency} />}</li>)}</ul>}
-          <Form action={saveAccountAction} resetOnSuccess><AccountFields defaults={{ name: "", kind: "bank", balance: "", asOf: d.today, spendable: true }} today={d.today} /><div className="mt-4"><Submit>Add account</Submit></div></Form><Nav step={1} />
-        </>)}
-        {step === 2 && (<>
-          <h1 className="font-display text-3xl">Your income</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">Monthly take-home and when it lands. Tick “confirmed” only if you’re sure it will arrive.</p>
-          {list("income").length > 0 && <ul className="mb-4 space-y-1 text-sm">{list("income").map((s) => <li key={s.id}>✓ {s.name}</li>)}</ul>}
-          <Form action={saveScheduleAction} resetOnSuccess><ScheduleFields kind="income" categories={d.cats} accounts={accOpts} d={{ name: "Salary", amount: "", frequency: "monthly", anchor: d.today, end: "", categoryId: "", accountId: "", estimate: false, confirmed: true }} /><div className="mt-4"><Submit>Add income</Submit></div></Form><Nav step={2} />
-        </>)}
-        {step === 3 && (<>
-          <h1 className="font-display text-3xl">Bills & regular commitments</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">Rent, EMIs, subscriptions, utilities. Unpaid ones are set aside from your allowance. For varying bills, tick “amount varies” and give your best estimate.</p>
-          {list("bill").length > 0 && <ul className="mb-4 space-y-1 text-sm">{list("bill").map((s) => <li key={s.id}>✓ {s.name}{s.amount_minor === null ? " (amount unknown)" : ""}</li>)}</ul>}
-          <Form action={saveScheduleAction} resetOnSuccess><ScheduleFields kind="bill" categories={d.cats} accounts={accOpts} d={{ name: "", amount: "", frequency: "monthly", anchor: d.today, end: "", categoryId: "", accountId: "", estimate: false, confirmed: true }} /><div className="mt-4"><Submit>Add bill</Submit></div></Form><Nav step={3} />
-        </>)}
-        {step === 4 && (<>
-          <h1 className="font-display text-3xl">Anything you’re saving for?</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">Optional. The amount you plan to set aside each period is reserved from your allowance until you actually move it.</p>
-          {d.goals.length > 0 && <ul className="mb-4 space-y-1 text-sm">{d.goals.map((g) => <li key={g.id}>✓ {g.name}</li>)}</ul>}
-          <Form action={saveGoalAction} resetOnSuccess>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Goal name" name="name"><input id="name" name="name" required className="input" /></Field>
-              <Field label="Target amount" name="target"><input id="target" name="target" required inputMode="decimal" className="input" /></Field>
-              <Field label="Planned per budget period" name="planned"><input id="planned" name="planned" required inputMode="decimal" defaultValue="0" className="input" /></Field>
-              <Field label="Deadline (optional)" name="deadline"><input id="deadline" name="deadline" type="date" className="input" /></Field>
+    <CurrencyProvider currency={d.p.currency}>
+      <main className="mx-auto w-full max-w-[36rem] px-5 py-6 sm:py-10">
+        <Logo />
+        {step < 5 && (
+          <div className="mb-8 mt-8">
+            <p className="mb-2 text-sm text-ink-2">Step {step + 1} of {STEPS.length}: <span className="font-medium text-ink">{STEPS[step]}</span></p>
+            <ol className="flex gap-1.5" aria-hidden>{STEPS.map((s, i) => <li key={s} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-accent" : "bg-line-strong"}`} />)}</ol>
+          </div>
+        )}
+        <div data-testid={`onboarding-step-${step}`}>
+          {step === 0 && <>{head("First, the basics", "It takes about two minutes. You can skip parts and come back to them.")}
+            <StepForm key={0} step={0} action={saveProfileAction}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Your name" name="displayName" hint="Optional"><input name="displayName" autoComplete="given-name" defaultValue={d.p.display_name ?? ""} className="input" /></Field>
+                <Field label="Budget starts on day" name="budgetStartDay" hint="Your salary day works well."><input name="budgetStartDay" type="number" inputMode="numeric" min={1} max={31} required defaultValue={d.p.budget_start_day} className="input" /></Field>
+                <Field label="Currency" name="currency"><select name="currency" defaultValue={d.p.currency} className="input">{SUPPORTED_CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+                <Field label="Timezone" name="timezone"><select name="timezone" defaultValue={d.p.timezone} className="input">{[...new Set([d.p.timezone, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace("_", " ")}</option>)}</select></Field>
+              </div>
+            </StepForm></>}
+          {step === 1 && <>{head("What’s in your account?", "This is the one number we can’t guess. Use the balance your bank app shows right now.")}
+            {added(d.accounts.map((a) => ({ id: a.id, name: a.name, amount: a.opening_balance_minor })))}
+            <StepForm key={1} step={1} action={saveAccountAction} keyField="name" addLabel="Add account" hasItems={d.accounts.length > 0}><AccountFields defaults={{ name: "", kind: "bank", balance: "", asOf: d.today, spendable: true }} today={d.today} /></StepForm></>}
+          {step === 2 && <>{head("When do you get paid?", "We count it toward the month only if you say it’s certain.")}
+            {added(of("income").map((s) => ({ id: s.id, name: s.name, amount: s.amount_minor })))}
+            <StepForm key={2} step={2} action={saveScheduleAction} keyField="amount" addLabel="Add income" hasItems={of("income").length > 0}><ScheduleFields kind="income" categories={d.cats} accounts={accOpts} d={blank("Salary")} /></StepForm></>}
+          {step === 3 && <>{head("What bills are coming?", "Rent, EMIs, electricity, subscriptions. We hold them back so you don’t spend that money by mistake.")}
+            {added(of("bill").map((s) => ({ id: s.id, name: s.name, amount: s.amount_minor })))}
+            <StepForm key={3} step={3} action={saveScheduleAction} keyField="name" addLabel="Add bill" hasItems={of("bill").length > 0}><ScheduleFields kind="bill" categories={d.cats} accounts={accOpts} d={blank("")} /></StepForm></>}
+          {step === 4 && <>{head("Saving for something?", "We’ll set a little aside each period before working out your allowance.")}
+            {added(d.goals.map((g) => ({ id: g.id, name: g.name, amount: g.target_minor })))}
+            <StepForm key={4} step={4} action={saveGoalAction} keyField="name" addLabel="Add goal" hasItems={d.goals.length > 0}><GoalFields accounts={[]} d={{ name: "", target: "", planned: "", deadline: "", accountId: "", tracked: false }} /></StepForm></>}
+          {step === 5 && (
+            <div className="mt-10 rounded-[1.25rem] bg-hero p-7 text-hero-ink sm:p-10">
+              <h1 className="text-3xl font-semibold leading-tight tracking-[-0.02em]">You’re set{d.p.display_name ? `, ${d.p.display_name}` : ""}</h1>
+              <p className="mt-3 max-w-[44ch] text-hero-2">Add what you spend as you go and today’s number keeps itself up to date. You can change anything you entered later.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-2">
+                <form action={onboardingStepAction}><input type="hidden" name="step" value={5} /><input type="hidden" name="done" value="1" /><button className="btn bg-hero-accent text-[#14210a]" data-testid="finish">See today’s number</button></form>
+                <form action={onboardingStepAction}><input type="hidden" name="step" value={4} /><button className="btn text-hero-2 hover:text-hero-ink">Go back</button></form>
+              </div>
             </div>
-            <input type="hidden" name="accountId" value="" /><Submit>Add goal</Submit></Form><Nav step={4} />
-        </>)}
-        {step === 5 && (<>
-          <h1 className="font-display text-3xl">You’re set.</h1>
-          <p className="mb-5 mt-1 text-sm text-muted">Anything you skipped can be completed from the app at any time. If a balance is missing, the dashboard will tell you instead of guessing.</p>
-          <div className="flex gap-2"><form action={onboardingStepAction}><input type="hidden" name="step" value={4} /><button className="btn-ghost">Back</button></form>
-            <form action={onboardingStepAction}><input type="hidden" name="step" value={5} /><input type="hidden" name="done" value="1" /><button className="btn-primary" data-testid="finish">Go to my dashboard</button></form></div>
-        </>)}
-      </div>
-    </main>
+          )}
+        </div>
+      </main>
+    </CurrencyProvider>
   );
 }

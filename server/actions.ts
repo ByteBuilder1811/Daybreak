@@ -49,7 +49,7 @@ export async function signUpAction(_: ActionState, fd: FormData): Promise<Action
   const parsed = signUpSchema.safeParse(formToObject(fd));
   if (!parsed.success) return zodState(parsed.error);
   const sk = `signup:${await clientKey()}`;
-  if (!auth.rateLimitOk(sk, 10)) return { error: "Too many attempts. Try again later." };
+  if (!auth.rateLimitOk(sk, Number(process.env.SIGNUP_LIMIT) || 10)) return { error: "Too many attempts. Try again later." };
   auth.rateLimitHit(sk);
   try {
     const id = await auth.signUp(parsed.data.email, parsed.data.password);

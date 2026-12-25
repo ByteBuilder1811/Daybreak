@@ -9,18 +9,15 @@ export const metadata = { title: "Create account" };
 export default async function Signup() {
   if (await getUser()) redirect("/");
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
-      <p className="font-display text-3xl text-lime">Daybreak</p>
-      <h1 className="mt-6 text-2xl font-semibold">Know what you can safely spend today</h1>
-      <p className="mb-6 mt-1 text-sm text-muted">Create an account. You enter your own numbers — no bank passwords, ever.</p>
-      <div className="card">
-        <Form action={signUpAction}>
-          <Field label="Email" name="email"><input id="email" name="email" type="email" autoComplete="email" required className="input" /></Field>
-          <Field label="Password" name="password" hint="At least 10 characters."><input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} className="input" /></Field>
-          <Submit>Create account</Submit>
-        </Form>
-      </div>
-      <p className="mt-4 text-sm text-muted">Already have an account? <Link href="/login" className="text-lime underline">Sign in</Link></p>
-    </main>
+    <>
+      <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em]">Know what you can spend today</h1>
+      <p className="mb-8 mt-2 text-ink-2">After rent, bills and savings are taken care of. You enter the numbers yourself, and we never ask for a bank password.</p>
+      <Form action={signUpAction}>
+        <Field label="Email" name="email"><input name="email" type="email" autoComplete="email" required className="input" /></Field>
+        <Field label="Password" name="password" hint="At least 10 characters"><input name="password" type="password" autoComplete="new-password" required minLength={10} className="input" /></Field>
+        <Submit className="w-full">Create account</Submit>
+      </Form>
+      <p className="mt-6 text-ink-2">Already have an account? <Link href="/login" className="link">Sign in</Link></p>
+    </>
   );
 }

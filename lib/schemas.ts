@@ -10,9 +10,20 @@ export const money = (currency = "INR") =>
     return v;
   });
 export const positiveMoney = (currency = "INR") => money(currency).refine((v) => v > 0, "Amount must be greater than zero");
-export const optionalMoney = (currency = "INR") => z.string().trim().default("").transform((s) => (s === "" ? null : s)).pipe(z.union([z.null(), money(currency)]));
+/** Blank means "not known yet" (null). Written as one transform: a union would hide the helpful message behind "Invalid input". */
+export const optionalMoney = (currency = "INR") =>
+  z.string().trim().default("").transform((s, ctx) => {
+    if (s === "") return null;
+    const v = parseMoney(s, currency);
+    if (v === null) { ctx.addIssue({ code: "custom", message: "Enter a valid amount, e.g. 1250.50" }); return z.NEVER; }
+    return v;
+  });
 export const localDate = z.string().trim().refine((s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && parseBankDate(s) === s, "Enter a valid date");
-export const optionalDate = z.string().trim().default("").transform((s) => (s === "" ? null : s)).pipe(z.union([z.null(), localDate]));
+export const optionalDate = z.string().trim().default("").transform((s, ctx) => {
+  if (s === "") return null;
+  if (!localDate.safeParse(s).success) { ctx.addIssue({ code: "custom", message: "Enter a valid date" }); return z.NEVER; }
+  return s;
+});
 const uuid = z.string().uuid();
 const optUuid = z.string().trim().default("").transform((s) => (s === "" ? null : s)).pipe(z.union([z.null(), uuid]));
 

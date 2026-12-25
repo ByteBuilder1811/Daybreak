@@ -1,24 +1,32 @@
 import { Checkbox, Field } from "@/components/form";
+import { MoneyInput } from "@/components/currency";
 
 interface Opt { id: string; name: string }
 export interface ScheduleDefaults { name: string; amount: string; frequency: string; anchor: string; end: string; categoryId: string; accountId: string; estimate: boolean; confirmed: boolean }
 
+export const FREQUENCY: Record<string, string> = { monthly: "Every month", weekly: "Every week", biweekly: "Every 2 weeks", yearly: "Every year", once: "One time" };
+
 export function ScheduleFields({ kind, d, categories, accounts }: { kind: "bill" | "income"; d: ScheduleDefaults; categories: Opt[]; accounts: Opt[] }) {
+  const bill = kind === "bill";
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-5">
       <input type="hidden" name="kind" value={kind} />
-      <Field label="Name" name="name"><input id="name" name="name" required maxLength={80} defaultValue={d.name} placeholder={kind === "bill" ? "e.g. Rent, Electricity" : "e.g. Salary"} className="input" /></Field>
-      <Field label="Amount" name="amount" hint="Leave blank if unknown — it will be shown as an assumption (counted as zero)."><input id="amount" name="amount" inputMode="decimal" defaultValue={d.amount} placeholder="0.00" className="input" /></Field>
-      <Field label="Repeats" name="frequency"><select id="frequency" name="frequency" defaultValue={d.frequency} className="input">
-        <option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="yearly">Yearly</option><option value="once">One time</option></select></Field>
-      <Field label={kind === "bill" ? "First / next due date" : "First / next pay date"} name="anchorDate"><input id="anchorDate" name="anchorDate" type="date" required defaultValue={d.anchor} className="input" /></Field>
-      <Field label="Ends on (optional)" name="endDate"><input id="endDate" name="endDate" type="date" defaultValue={d.end} className="input" /></Field>
-      <Field label="Category" name="categoryId"><select id="categoryId" name="categoryId" defaultValue={d.categoryId} className="input"><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-      <Field label={kind === "bill" ? "Paid from" : "Paid into"} name="accountId"><select id="accountId" name="accountId" defaultValue={d.accountId} className="input"><option value="">Choose when recording</option>{accounts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-      <div className="space-y-3 self-end">
-        <Checkbox name="isEstimate" defaultChecked={d.estimate} label="Amount varies (estimate)" hint="You’ll enter the actual amount when you record it." />
-        {kind === "income" ? <Checkbox name="confirmed" defaultChecked={d.confirmed} label="Confirmed income" hint="Untick if uncertain — it’s never counted as guaranteed money." /> : <input type="hidden" name="confirmed" value="true" />}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Name" name="name"><input name="name" required maxLength={80} defaultValue={d.name} placeholder={bill ? "Rent" : "Salary"} className="input" /></Field>
+        <Field label="Amount" name="amount" hint={bill ? "Blank is fine if you don’t know it yet." : "What lands in your account."}><MoneyInput name="amount" defaultValue={d.amount} /></Field>
+        <Field label={bill ? "Next due date" : "Next pay date"} name="anchorDate"><input name="anchorDate" type="date" required defaultValue={d.anchor} className="input" /></Field>
+        <Field label="Repeats" name="frequency"><select name="frequency" defaultValue={d.frequency} className="input">{Object.entries(FREQUENCY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
       </div>
+      <Checkbox name="isEstimate" defaultChecked={d.estimate} label="The amount changes" hint="You’ll enter the exact amount when you record it." />
+      {bill ? <input type="hidden" name="confirmed" value="true" /> : <Checkbox name="confirmed" defaultChecked={d.confirmed} label="This income is certain" hint="Untick if it might not arrive. We never count uncertain money." />}
+      <details className="group" open={Boolean(d.end || d.categoryId || d.accountId)}>
+        <summary className="link inline-block cursor-pointer text-[0.9375rem]">Category, account and end date</summary>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Category" name="categoryId"><select name="categoryId" defaultValue={d.categoryId} className="input"><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <Field label={bill ? "Paid from" : "Paid into"} name="accountId"><select name="accountId" defaultValue={d.accountId} className="input"><option value="">Choose when recording</option>{accounts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <Field label="Ends on" name="endDate"><input name="endDate" type="date" defaultValue={d.end} className="input" /></Field>
+        </div>
+      </details>
     </div>
   );
 }

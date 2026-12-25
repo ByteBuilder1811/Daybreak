@@ -23,6 +23,30 @@ async function signUp(page: Page, e: string) {
   await expect(page).toHaveURL(/onboarding/);
 }
 
+const next = (page: Page) => page.getByTestId("continue").click();
+const TITLES = [/basics/, /in your account/, /get paid/, /bills are coming/, /Saving for/];
+/** Walk through setup; `balance` adds an account, otherwise every step is skipped. */
+async function onboard(page: Page, e: string, balance?: string) {
+  await signUp(page, e);
+  for (const [i, t] of TITLES.entries()) {
+    await heading(page, t);
+    if (i === 1 && balance) {
+      await page.getByLabel("Account name").fill("Main account");
+      await page.getByLabel("Balance", { exact: true }).fill(balance);
+    }
+    await next(page);
+  }
+  await heading(page, /You’re set/);
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL("http://localhost:3100/");
+}
+async function captureToken(page: Page) {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Create capture token" }).click();
+  await expect(page.getByText(/shown only once/)).toBeVisible();
+  return (await page.locator("code", { hasText: "dbk_" }).innerText()).trim();
+}
+
 test.describe.serial("primary journey", () => {
   let txUrl = "";
 
@@ -37,36 +61,27 @@ test.describe.serial("primary journey", () => {
 
   test("sign up, onboarding with balance, bill and savings, then dashboard allowance", async ({ page }) => {
     await signUp(page, email);
-    await expect(page.getByTestId("onboarding-step-0")).toBeVisible();
-    await page.getByRole("button", { name: "Save preferences" }).click();
-    await expect(page.getByText("Saved")).toBeVisible();
-    await page.getByTestId("continue").click();
-    await heading(page, /Where does your money sit/);
-    // step 1: account
+    await heading(page, TITLES[0]!);
+    await next(page);
+    // typing and pressing the main button saves: nothing is lost
+    await heading(page, TITLES[1]!);
     await page.getByLabel("Account name").fill("Main account");
     await page.getByLabel("Balance", { exact: true }).fill("31000");
-    await page.getByRole("button", { name: "Add account" }).click();
-    await expect(page.getByText("✓ Main account")).toBeVisible();
-    await page.getByTestId("continue").click();
-    await heading(page, /Your income/);
-    // step 2: skip income
+    await next(page);
+    await heading(page, TITLES[2]!);
     await page.getByRole("button", { name: "Skip for now" }).click();
-    await heading(page, /Bills/);
-    // step 3: bill due at the end of this period
+    await heading(page, TITLES[3]!);
     await page.getByLabel("Name").fill("Rent");
     await page.getByLabel("Amount", { exact: true }).fill("3000");
-    await page.getByLabel("First / next due date").fill(T.endIso);
+    await page.getByLabel("Next due date").fill(T.endIso);
     await page.getByRole("button", { name: "Add bill" }).click();
-    await expect(page.getByText("✓ Rent")).toBeVisible();
-    await page.getByTestId("continue").click();
-    await heading(page, /saving for/);
-    // step 4: savings goal (earmark only)
+    await expect(page.getByLabel("Added so far")).toContainText("Rent");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await heading(page, TITLES[4]!);
     await page.getByLabel("Goal name").fill("Emergency fund");
     await page.getByLabel("Target amount").fill("50000");
-    await page.getByLabel("Planned per budget period").fill("1000");
-    await page.getByRole("button", { name: "Add goal" }).click();
-    await expect(page.getByText("✓ Emergency fund")).toBeVisible();
-    await page.getByTestId("continue").click();
+    await page.getByLabel("Set aside each period").fill("1000");
+    await next(page);
     await heading(page, /You’re set/);
     await page.getByTestId("finish").click();
     await expect(page).toHaveURL("http://localhost:3100/");
@@ -81,10 +96,10 @@ test.describe.serial("primary journey", () => {
   test("add expense updates dashboard; edit and delete", async ({ page }) => {
     const daily = Math.floor(27000 / T.remaining);
 
-    await page.getByRole("link", { name: "Expense" }).click();
+    await page.getByRole("link", { name: "Add expense" }).click();
     await page.getByLabel("Amount").fill("500");
-    await page.getByLabel("Merchant").fill("Cafe Coffee");
-    await page.getByRole("button", { name: "Add transaction" }).click();
+    await page.getByLabel("Paid to").fill("Cafe Coffee");
+    await page.getByRole("button", { name: "Add expense" }).click();
     await expect(page).toHaveURL(/transactions$/);
     await expect(page.getByText("Cafe Coffee")).toBeVisible();
 
@@ -116,37 +131,41 @@ test.describe.serial("primary journey", () => {
   test("pending, refund and transfer are classified correctly", async ({ page }) => {
     await page.goto("/transactions/new?type=expense");
     await page.getByLabel("Amount").fill("1000");
+    await page.getByText("Status and notes").click();
     await page.getByLabel("Status").selectOption("pending");
-    await page.getByLabel("Merchant").fill("Pending shop");
-    await page.getByRole("button", { name: "Add transaction" }).click();
+    await page.getByLabel("Paid to").fill("Pending shop");
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await expect(page).toHaveURL(/transactions$/);
     await page.goto("/");
     expect(rupees(await page.getByTestId("spendable-total").innerText())).toBe(26000); // pending outflow counted once
     // second account + transfer: totals unchanged
     await page.goto("/accounts");
-    await page.getByLabel("Account name").last().fill("Wallet");
-    await page.getByLabel("Balance", { exact: true }).last().fill("0");
     await page.getByRole("button", { name: "Add account" }).click();
+    await page.getByLabel("Account name").fill("Wallet");
+    await page.getByLabel("Balance", { exact: true }).fill("0");
+    await page.getByRole("button", { name: "Save account" }).click();
     await expect(page.getByTestId("account-row")).toHaveCount(2);
     await page.goto("/transactions/new?type=transfer");
     await page.getByLabel("Amount").fill("2000");
     await page.getByLabel("To account").selectOption({ label: "Wallet" });
-    await page.getByRole("button", { name: "Add transaction" }).click();
+    await page.getByRole("button", { name: "Add transfer" }).click();
+    await expect(page).toHaveURL(/transactions$/);
     await page.goto("/");
     expect(rupees(await page.getByTestId("spendable-total").innerText())).toBe(26000);
     // refund is not income
     await page.goto("/transactions/new?type=refund");
     await page.getByLabel("Amount").fill("400");
-    await page.getByRole("button", { name: "Add transaction" }).click();
+    await page.getByRole("button", { name: "Add refund" }).click();
+    await expect(page).toHaveURL(/transactions$/);
     await page.goto("/");
     expect(rupees(await page.getByTestId("spendable-total").innerText())).toBe(26400);
-    await expect(page.getByText("Income this period")).toBeVisible();
   });
 
   test("mark bill paid does not double count", async ({ page }) => {
     await page.goto("/bills");
-    await page.getByText("Mark paid").first().click();
-    await page.getByRole("button", { name: "Record" }).click();
-    await expect(page.getByText("paid", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Mark paid" }).first().click();
+    await page.getByRole("button", { name: "Record payment" }).click();
+    await expect(page.getByText("Paid", { exact: true }).first()).toBeVisible();
     await page.goto("/");
     // available fell by 3,000 (payment) and the unpaid bill left commitments: total unchanged at 26,400
     expect(rupees(await page.getByTestId("spendable-total").innerText())).toBe(26400);
@@ -155,16 +174,16 @@ test.describe.serial("primary journey", () => {
   test("CSV import: preview, errors, commit, duplicate detection", async ({ page }) => {
     const csv = `Date,Narration,Withdrawal Amt.,Deposit Amt.\n05/${String(T.m).padStart(2, "0")}/${T.y},UPI SWIGGY,250.00,\n06/${String(T.m).padStart(2, "0")}/${T.y},SALARY CREDIT,,5000.00\n31/02/${T.y},BAD DATE,10,\n`;
     await page.goto("/import");
-    await page.getByLabel("CSV file").setInputFiles({ name: "stmt.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.getByLabel("Statement file").setInputFiles({ name: "stmt.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     await page.getByRole("button", { name: "Read file" }).click();
     await expect(page.getByTestId("import-summary")).toContainText("2 ready");
-    await expect(page.getByTestId("import-summary")).toContainText("1 with errors");
-    await expect(page.getByText("Not a valid date")).toBeVisible();
+    await expect(page.getByTestId("import-summary")).toContainText("1 can’t be read");
+    await expect(page.getByText("not a valid date")).toBeVisible();
     await page.getByRole("button", { name: /Import 2 transactions/ }).click();
     await expect(page.getByTestId("import-result")).toContainText("Imported 2");
     // re-import: everything is flagged, nothing imports by default
     await page.goto("/import");
-    await page.getByLabel("CSV file").setInputFiles({ name: "stmt.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.getByLabel("Statement file").setInputFiles({ name: "stmt.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     await page.getByRole("button", { name: "Read file" }).click();
     await expect(page.getByTestId("import-summary")).toContainText("0 ready");
     await expect(page.getByTestId("import-summary")).toContainText("2 possible duplicates");
@@ -175,12 +194,13 @@ test.describe.serial("primary journey", () => {
     await expect(page.getByRole("heading", { name: "Insights" })).toBeVisible();
     await expect(page.getByTestId("insight-spending")).toBeVisible();
     await page.goto("/budgets");
-    await page.getByLabel("Limit per period").fill("5000");
+    await page.getByRole("button", { name: "Set a budget" }).click();
+    await page.getByLabel("Limit each period").fill("5000");
     await page.getByRole("button", { name: "Save budget" }).click();
     await expect(page.getByTestId("budget-row")).toBeVisible();
     await page.goto("/settings");
-    await expect(page.getByText("Not available — requires a licensed provider")).toBeVisible();
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download JSON" }).click()]);
+    await expect(page.getByText("Not available. In India it needs a licensed provider")).toBeVisible();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download everything (JSON)" }).click()]);
     const body = JSON.parse(await (await import("node:fs/promises")).readFile((await dl.path())!, "utf8"));
     expect(body.transactions.length).toBeGreaterThan(0);
     expect(JSON.stringify(body)).not.toContain(email2);
@@ -201,15 +221,7 @@ test.describe.serial("primary journey", () => {
 
     const ctx = await browser.newContext();
     const p2 = await ctx.newPage();
-    await signUp(p2, email2);
-    await p2.getByTestId("continue").click();
-    for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
-      await heading(p2, t);
-      await p2.getByTestId("continue").click();
-    }
-    await heading(p2, /You’re set/);
-    await p2.getByTestId("finish").click();
-    await expect(p2).toHaveURL("http://localhost:3100/");
+    await onboard(p2, email2);
     await p2.goto((firstHref ?? "/transactions/x").replace(/^/, "http://localhost:3100"));
     await expect(p2.getByText("This page could not be found")).toBeVisible();
     const res = await p2.request.get("/api/export?format=json");
@@ -229,58 +241,92 @@ test.describe.serial("primary journey", () => {
   });
 });
 
-test("mobile layout has no horizontal overflow and bottom nav", async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+test("every page fits a small phone, even with very long names and large sums", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 340, height: 720 } });
   const page = await ctx.newPage();
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByTestId("hero-amount")).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  await expect(page.getByRole("navigation", { name: "Main" }).last()).toBeVisible();
+  await onboard(page, `mob${Date.now()}@example.com`, "98765432.75");
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: /^Edit/ }).click();
+  await page.getByLabel("Account name").fill("Kotak Mahindra Privy League Insignia Current Account Mumbai Nariman Point");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("account-row")).toContainText("Insignia");
+  await page.goto("/bills");
+  await page.getByRole("button", { name: "Add bill" }).click();
+  await page.getByLabel("Name").fill("Commercial premises lease rental including maintenance charges");
+  await page.getByLabel("Amount", { exact: true }).fill("4500000");
+  await page.getByRole("button", { name: "Save bill" }).click();
+  await expect(page.getByTestId("bill-card")).toBeVisible();
+  for (const url of ["/", "/transactions", "/transactions/new", "/bills", "/budgets", "/goals", "/accounts", "/insights", "/import", "/review", "/settings", "/lab"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), url).toBeLessThanOrEqual(0);
+    const spill = await page.evaluate(() => [...document.querySelectorAll("main .tabular")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth || r.left < 0); }).length);
+    expect(spill, `${url}: money off-screen`).toBe(0);
+  }
   await ctx.close();
 });
 
 test("shortfall is shown, not hidden", async ({ page }) => {
-  await signUp(page, `short${Date.now()}@example.com`);
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByText("Saved")).toBeVisible();
-  await page.getByTestId("continue").click();
-  await heading(page, /Where does your money sit/);
-  await page.getByLabel("Account name").fill("Tiny");
-  await page.getByLabel("Balance", { exact: true }).fill("1000");
-  await page.getByRole("button", { name: "Add account" }).click();
-  await expect(page.getByText("✓ Tiny")).toBeVisible();
-  await page.getByTestId("continue").click();
-  await heading(page, /Your income/);
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await heading(page, /Bills/);
+  await onboard(page, `short${Date.now()}@example.com`, "1000");
+  await page.goto("/bills");
+  await page.getByRole("button", { name: "Add bill" }).click();
   await page.getByLabel("Name").fill("Big bill");
   await page.getByLabel("Amount", { exact: true }).fill("5000");
-  await page.getByLabel("First / next due date").fill(T.endIso);
-  await page.getByRole("button", { name: "Add bill" }).click();
-  await expect(page.getByText("✓ Big bill")).toBeVisible();
-  await page.getByTestId("continue").click();
-  await heading(page, /saving for/);
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
+  await page.getByLabel("Next due date").fill(T.endIso);
+  await page.getByRole("button", { name: "Save bill" }).click();
+  await expect(page.getByTestId("bill-card")).toBeVisible();
+  await page.goto("/");
   await expect(page.getByTestId("shortfall")).toContainText("₹4,000");
 });
 
 test("needs_setup instead of zero when no balance", async ({ page }) => {
-  await signUp(page, `nobal${Date.now()}@example.com`);
-  await page.getByTestId("continue").click();
-  const titles = [/Where does your money sit/, /Your income/, /Bills/, /saving for/];
-  for (let i = 0; i < 4; i++) {
-    await heading(page, titles[i]!);
-    await page.getByTestId("continue").click();
-  }
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
+  await onboard(page, `nobal${Date.now()}@example.com`);
   await expect(page.getByRole("heading", { name: "Let’s set up your starting point" })).toBeVisible();
+  await expect(page.getByTestId("hero-amount")).toHaveCount(0);
+});
+
+test("a wrong amount in setup is explained and nothing typed is lost", async ({ page }) => {
+  await signUp(page, `err${Date.now()}@example.com`);
+  await heading(page, TITLES[0]!);
+  await next(page);
+  await heading(page, TITLES[1]!);
+  await page.getByLabel("Account name").fill("Main");
+  await page.getByLabel("Balance", { exact: true }).fill("12abc");
+  await next(page);
+  await expect(page.getByText("Enter a valid amount").first()).toBeVisible();
+  await expect(page.getByLabel("Account name")).toHaveValue("Main");
+  await page.getByLabel("Balance", { exact: true }).fill("1200");
+  await next(page);
+  await heading(page, TITLES[2]!);
+});
+
+test("theme choice applies at once and survives a reload", async ({ page }) => {
+  await onboard(page, `theme${Date.now()}@example.com`, "1000");
+  await page.goto("/settings");
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const dark = await bg();
+  await page.getByText("Light", { exact: true }).click();
+  await expect.poll(bg).not.toBe(dark);
+  const light = await bg();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await bg()).toBe(light);
+});
+
+test("labels are connected to their fields and the month strip works from the keyboard", async ({ page }) => {
+  await onboard(page, `a11y${Date.now()}@example.com`, "10000");
+  for (const url of ["/settings", "/transactions/new"]) {
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLLabelElement>("main label[for]")].filter((l) => !document.getElementById(l.htmlFor)).length), { message: url }).toBe(0);
+  }
+  await page.goto("/");
+  const strip = page.getByRole("slider", { name: "Days in this budget period" });
+  await strip.focus();
+  await page.keyboard.press("Home");
+  await expect(strip).toHaveAttribute("aria-valuenow", "1");
+  await page.keyboard.press("ArrowRight");
+  await expect(strip).toHaveAttribute("aria-valuenow", "2");
 });
 
 test("PWA: manifest, icons, service worker and offline page are served; no financial data is cached", async ({ request }) => {
@@ -303,19 +349,12 @@ test("PWA: manifest, icons, service worker and offline page are served; no finan
 test("mobile More menu exposes the secondary pages and closes on navigation", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
   const page = await ctx.newPage();
-  await signUp(page, `more${Date.now()}@example.com`);
-  await page.getByTestId("continue").click();
-  for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
-    await heading(page, t);
-    await page.getByTestId("continue").click();
-  }
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
+  await onboard(page, `more${Date.now()}@example.com`);
   const nav = page.getByRole("navigation", { name: "Main" }).last();
   await expect(nav.getByRole("link")).toHaveCount(4);
   await nav.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
-  for (const name of ["Accounts", "Savings", "Insights", "Import", "Settings"]) await expect(sheet.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Budgets", "Accounts", "Savings", "Insights", "Import", "Settings"]) await expect(sheet.getByRole("link", { name })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await nav.getByRole("button", { name: "More" }).click();
@@ -326,53 +365,12 @@ test("mobile More menu exposes the secondary pages and closes on navigation", as
   await ctx.close();
 });
 
-test("hero amount never collides with the allowance ring on narrow phones", async ({ browser }) => {
-  for (const width of [320, 360, 390]) {
-    const ctx = await browser.newContext({ viewport: { width, height: 740 } });
-    const page = await ctx.newPage();
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByTestId("hero-amount")).toBeVisible();
-    const box = await page.evaluate(() => {
-      const amt = document.querySelector("[data-testid=hero-amount]")!;
-      amt.querySelector("span")!.textContent = "₹12,34,567.89"; // worst realistic length
-      const a = amt.querySelector("span")!.getBoundingClientRect();
-      const card = document.querySelector("[aria-labelledby=hero]")!.getBoundingClientRect();
-      const ring = document.querySelector("[role=img][aria-label*='allowance']")?.getBoundingClientRect();
-      return { right: a.right, cardRight: card.right, overlap: ring ? amt.getBoundingClientRect().bottom > ring.top : false, overflow: document.documentElement.scrollWidth - innerWidth };
-    });
-    expect(box.right, `amount clipped at ${width}px`).toBeLessThanOrEqual(box.cardRight - 16);
-    expect(box.overlap, `ring overlap at ${width}px`).toBe(false);
-    expect(box.overflow).toBeLessThanOrEqual(0);
-    await ctx.close();
-  }
-});
-
 test("auto-capture: create token in settings, post a bank SMS, see it appear as an auto transaction", async ({ page, request }) => {
-  await signUp(page, `cap${Date.now()}@example.com`);
-  await page.getByTestId("continue").click();
-  await heading(page, /Where does your money sit/);
-  await page.getByLabel("Account name").fill("Salary account");
-  await page.getByLabel("Balance", { exact: true }).fill("10000");
-  await page.getByRole("button", { name: "Add account" }).click();
-  await expect(page.getByText("✓ Salary account")).toBeVisible();
-  for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
-    await heading(page, t);
-    await page.getByTestId("continue").click();
-  }
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
-  await expect(page.getByTestId("hero-amount")).toBeVisible();
-
+  await onboard(page, `cap${Date.now()}@example.com`, "10000");
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Instant notifications" })).toBeVisible();
   await expect(page.getByTestId("push-toggle")).toBeVisible();
-  await page.getByRole("button", { name: "Create capture token" }).click();
-  const banner = page.getByText(/shown only once/);
-  await expect(banner).toBeVisible();
-  const token = (await banner.innerText()).match(/dbk_[A-Za-z0-9_-]+/)![0];
+  const token = await captureToken(page);
 
   const bad = await request.post("/api/ingest", { headers: { Authorization: "Bearer dbk_" + "x".repeat(30) }, data: { text: "Rs 10 debited" } });
   expect(bad.status()).toBe(401);
@@ -389,7 +387,8 @@ test("auto-capture: create token in settings, post a bank SMS, see it appear as 
   expect(await credit.json()).toMatchObject({ status: "created", type: "income" });
 
   await page.goto("/transactions");
-  await expect(page.getByTestId("tx-list").getByText("auto")).toHaveCount(2);
+  await expect(page.getByTestId("tx-list")).toContainText("Amazon"); // amazon@apl reads as a name
+  await expect(page.getByTestId("tx-list").getByRole("link")).toHaveCount(2);
   await page.goto("/");
   expect(rupees(await page.getByTestId("spendable-total").innerText())).toBe(10000 - 1249 + 5000);
 
@@ -405,28 +404,14 @@ test("auto-capture: create token in settings, post a bank SMS, see it appear as 
   await popup.getByTestId("review-save").click(); // second one: save without a category
   await expect(popup).toBeHidden();
   await page.goto("/review");
-  await expect(page.getByText("You're all caught up")).toBeVisible();
+  await expect(page.getByText("You’re all caught up")).toBeVisible();
   await page.goto("/transactions");
   await expect(page.getByTestId("tx-list").getByText("Shopping").first()).toBeVisible();
 });
 
 test("review popup respects the 'only in the inbox' setting and 'Later'", async ({ page, request }) => {
-  await signUp(page, `rv${Date.now()}@example.com`);
-  await page.getByTestId("continue").click();
-  await heading(page, /Where does your money sit/);
-  await page.getByLabel("Account name").fill("Main");
-  await page.getByLabel("Balance", { exact: true }).fill("1000");
-  await page.getByRole("button", { name: "Add account" }).click();
-  await expect(page.getByText("✓ Main")).toBeVisible();
-  for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
-    await heading(page, t);
-    await page.getByTestId("continue").click();
-  }
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
-  await page.goto("/settings");
-  await page.getByRole("button", { name: "Create capture token" }).click();
-  const token = (await page.getByText(/shown only once/).innerText()).match(/dbk_[A-Za-z0-9_-]+/)![0];
+  await onboard(page, `rv${Date.now()}@example.com`, "1000");
+  const token = await captureToken(page);
   await request.post("/api/ingest", { headers: { Authorization: `Bearer ${token}` }, data: { text: "Rs 90.00 debited from A/c XX1 at CHAI UPI Ref 710000000001" } });
   await page.goto("/");
   await expect(page.getByTestId("review-popup")).toBeVisible();
@@ -435,7 +420,7 @@ test("review popup respects the 'only in the inbox' setting and 'Later'", async 
   await expect(page.getByTestId("review-card-dash")).toContainText("1 new transaction");
   await page.goto("/settings");
   await page.getByText("Only in the inbox").click();
-  await page.getByRole("button", { name: "Save" }).last().click();
+  await page.getByRole("button", { name: "Save preference" }).click();
   await expect(page.getByText("Saved").first()).toBeVisible();
   await page.evaluate(() => sessionStorage.clear());
   await page.goto("/");
@@ -444,15 +429,7 @@ test("review popup respects the 'only in the inbox' setting and 'Later'", async 
 });
 
 test("payment reliability lab: scenarios pass, events are inspectable, webhooks and API are guarded", async ({ page, request }) => {
-  await signUp(page, `lab${Date.now()}@example.com`);
-  await page.getByTestId("continue").click();
-  for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
-    await heading(page, t);
-    await page.getByTestId("continue").click();
-  }
-  await heading(page, /You’re set/);
-  await page.getByTestId("finish").click();
-  await expect(page).toHaveURL("http://localhost:3100/");
+  await onboard(page, `lab${Date.now()}@example.com`);
 
   await page.goto("/lab");
   await expect(page.getByText("Synthetic data only")).toBeVisible();

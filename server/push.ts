@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import webpush from "web-push";
 import { withUser } from "./db";
+import { payee } from "@/lib/payee";
 import { formatMoney } from "@/domain/finance/money";
 
 interface Vapid { publicKey: string; privateKey: string; subject: string }
@@ -31,9 +32,9 @@ export function vapid(): Vapid {
 export interface PushPayload { title: string; body: string; url: string; tag: string }
 
 export function buildCapturePayload(a: { type: "expense" | "income"; amount: number; merchant: string | null }, currency: string, txId: string): PushPayload {
-  const who = a.merchant ? ` ${a.type === "expense" ? "to" : "from"} ${a.merchant}` : "";
+  const who = a.merchant ? ` ${a.type === "expense" ? "to" : "from"} ${payee(a.merchant)}` : "";
   return {
-    title: a.type === "expense" ? `Paid ${formatMoney(a.amount, currency)}${who}` : `Received ${formatMoney(a.amount, currency)}${who}`,
+    title: a.type === "expense" ? `Paid ${formatMoney(a.amount, currency, { compact: true })}${who}` : `Received ${formatMoney(a.amount, currency, { compact: true })}${who}`,
     body: "What was this for? Tap to label it.",
     url: "/review",
     tag: `tx-${txId}`,
