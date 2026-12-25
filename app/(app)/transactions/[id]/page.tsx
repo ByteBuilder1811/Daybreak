@@ -34,7 +34,7 @@ export default async function TxDetail({ params }: { params: Promise<{ id: strin
     <div className="mx-auto max-w-[40rem]">
       <Link href="/transactions" className="btn-quiet -ml-3 mb-2"><ArrowLeft size={18} aria-hidden />Transactions</Link>
       <PageHeader title="Edit transaction" subtitle={source}
-        actions={<ConfirmButton action={deleteTransactionAction} fields={{ id }} label={<><Trash2 size={17} strokeWidth={1.75} aria-hidden />Delete</>} title="Delete this transaction?" message="Your balance, budgets and charts update straight away. If it paid a bill, that bill becomes unpaid again. You can undo it straight after." />} />
+        actions={<ConfirmButton action={deleteTransactionAction} fields={{ id }} label={<><Trash2 size={18} strokeWidth={1.75} aria-hidden />Delete</>} title="Delete this transaction?" message="Your balance, budgets and charts update straight away. If it paid a bill, that bill becomes unpaid again. You can undo it straight after." />} />
       <TransactionForm accounts={data.accounts} categories={data.cats} refundable={data.refundable.filter((r) => r.id !== id)}
         initial={{ id, type: String(t.type), status: String(t.status), amount: amt, date: String(t.txn_date), accountId: String(t.account_id), toAccountId: String(t.transfer_account_id ?? ""), categoryId: String(t.category_id ?? ""), description: String(t.description ?? ""), merchant: String(t.merchant ?? ""), notes: String(t.notes ?? ""), originalTransactionId: String(t.refund_of_id ?? "") }} />
     </div>

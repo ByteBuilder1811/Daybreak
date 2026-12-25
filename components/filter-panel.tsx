@@ -13,7 +13,7 @@ export function FilterPanel({ query, children, activeCount }: { query: string; c
           <input name="q" type="search" defaultValue={query} placeholder="Search payee or note" aria-label="Search" className="input !pl-10" />
         </div>
         <button type="button" aria-expanded={open} aria-controls="tx-filters" onClick={() => setOpen((v) => !v)} className="btn-ghost shrink-0">
-          <SlidersHorizontal size={17} strokeWidth={1.75} aria-hidden /> Filters{activeCount > 0 && <span className="tabular rounded-md bg-accent px-1.5 text-xs leading-5 text-on-accent">{activeCount}</span>}
+          <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden /> Filters{activeCount > 0 && <span className="tabular rounded-md bg-accent px-1.5 text-xs leading-5 text-on-accent">{activeCount}</span>}
         </button>
       </div>
       <div id="tx-filters" className={`${open ? "grid" : "hidden"} mt-3 gap-3 rounded-2xl bg-sunken p-4 sm:grid-cols-2 lg:grid-cols-4`}>{children}</div>

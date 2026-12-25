@@ -8,7 +8,6 @@ import { Empty, Money, PageHeader, SectionTitle } from "@/components/ui";
 import { IncomeExpense, Weeks } from "@/features/insights-charts";
 import { CategoryIcon } from "@/components/category-icon";
 import { day } from "@/lib/format";
-import { ChartColumn } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Insights" };
@@ -47,7 +46,7 @@ export default async function Insights() {
   return (
     <div>
       <PageHeader title="Insights" subtitle={`${day(period.start)} to ${day(period.end)}`} />
-      {!hasData ? <Empty icon={ChartColumn} title="Nothing to show yet" action={<Link href="/import" className="btn-primary">Import a statement</Link>}>Patterns show up after a week or two of transactions. Importing a statement gets you there now.</Empty> : (
+      {!hasData ? <Empty title="Nothing to show yet" action={<Link href="/import" className="btn-primary">Import a statement</Link>}>Patterns show up after a week or two of transactions. Importing a statement gets you there now.</Empty> : (
         <div className="space-y-8">
           <p className="max-w-[60ch] text-xl leading-relaxed text-ink-2">
             You’ve spent <strong className="font-semibold text-ink" data-testid="insight-spending">{m(cur.spending)}</strong> so far, about {m(Math.round(cur.spending / daysElapsed / unit) * unit)} a day.
@@ -57,13 +56,13 @@ export default async function Insights() {
           {shown.length > 1 && <section className="card" aria-labelledby="ie"><SectionTitle id="ie" action={<span className="flex gap-4 text-ink-2"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-accent" />Spending</span><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-line-strong" />Income</span></span>}>Money in and out</SectionTitle><IncomeExpense data={shown} symbol={sym} /></section>}
           <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <section className="card" aria-labelledby="bycat"><SectionTitle id="bycat">By category</SectionTitle>
-              {pie.length === 0 ? <p className="text-ink-2">No spending this period</p> : <ul className="space-y-4">{pie.map((p) => (
+              {pie.length === 0 ? <p className="text-ink-2">No spending this period</p> : <ul className="space-y-4">{pie.map((p, i) => (
                 <li key={p.name}><Link href={p.id ? `/transactions?category=${p.id}&from=${period.start}&to=${period.end}` : `/transactions?category=none&from=${period.start}&to=${period.end}`} className="group flex items-center gap-3"><CategoryIcon name={p.name} color={p.color} size={36} />
                   <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium decoration-accent-ink/50 group-hover:underline">{p.name}</span><span className="tabular shrink-0">{sym}{p.value.toLocaleString("en-IN")} <span className="ml-1 inline-block w-9 text-right text-sm text-muted">{share(p.value / whole)}</span></span></div>
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-raised"><div className="grow-x h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: p.color }} /></div></div></Link></li>))}</ul>}</section>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-raised"><div className="grow-x h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: i === 0 ? "var(--pop)" : "var(--ink-2)", opacity: i === 0 ? 1 : 0.45 }} /></div></div></Link></li>))}</ul>}</section>
             <div className="space-y-6">
               <section className="card" aria-labelledby="wk"><SectionTitle id="wk">Week by week</SectionTitle><Weeks data={weeks.slice(Math.max(0, Math.min(weeks.length - 4, weeks.findIndex((w) => w.spending > 0))))} symbol={sym} /></section>
-              <section className="card"><h2 className="text-ink-2">Regular bills come to</h2><p className="mt-1 wide text-3xl font-bold leading-tight">{m(recurringTotal)}</p><p className="text-sm text-muted">a month on average</p></section>
+              <section className="card"><h2 className="text-ink-2">Regular bills come to</h2><p className="mt-1 text-3xl font-semibold leading-tight">{m(recurringTotal)}</p><p className="text-sm text-muted">a month on average</p></section>
             </div>
           </div>
         </div>

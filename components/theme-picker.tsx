@@ -9,9 +9,9 @@ const icon = "max-[400px]:hidden";
 const fade = (change: () => void) => { if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(change); else change(); };
 
 const OPTIONS = [
-  { value: "light", label: "Light", icon: <Sun size={17} strokeWidth={1.75} aria-hidden className={icon} /> },
-  { value: "dark", label: "Dark", icon: <Moon size={17} strokeWidth={1.75} aria-hidden className={icon} /> },
-  { value: "system", label: "Match phone", icon: <Smartphone size={17} strokeWidth={1.75} aria-hidden className={icon} /> },
+  { value: "light", label: "Light", icon: <Sun size={18} strokeWidth={1.75} aria-hidden className={icon} /> },
+  { value: "dark", label: "Dark", icon: <Moon size={18} strokeWidth={1.75} aria-hidden className={icon} /> },
+  { value: "system", label: "Match phone", icon: <Smartphone size={18} strokeWidth={1.75} aria-hidden className={icon} /> },
 ] as const;
 
 export function ThemePicker({ initial }: { initial: Theme }) {

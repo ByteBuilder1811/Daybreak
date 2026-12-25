@@ -50,11 +50,11 @@ export function Toaster() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center md:bottom-8">
       {item && (
-        <div key={item.key} data-testid="toast" onPointerEnter={hold} onPointerLeave={() => start(3000)} className="toast pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-full bg-ink py-2 pl-4 pr-2 text-canvas shadow-float">
-          {bad ? <CircleAlert size={20} strokeWidth={2} className="shrink-0" aria-hidden /> : <CircleCheck size={20} strokeWidth={2} className="shrink-0" aria-hidden />}
+        <div key={item.key} data-testid="toast" onPointerEnter={hold} onPointerLeave={() => start(3000)} className="toast pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-[0.875rem] bg-ink py-2 pl-4 pr-2 text-canvas shadow-float">
+          {bad ? <CircleAlert size={18} strokeWidth={1.75} className="shrink-0" aria-hidden /> : <CircleCheck size={18} strokeWidth={1.75} className="shrink-0" aria-hidden />}
           <span className="min-w-0 py-1 font-medium leading-snug">{item.text}</span>
-          {item.undo && <button type="button" onClick={undo} disabled={busy} className="min-h-9 shrink-0 cursor-pointer rounded-xl bg-canvas/16 px-3 font-semibold hover:bg-canvas/25 disabled:opacity-60">{busy ? "Undoing" : "Undo"}</button>}
-          <button type="button" onClick={() => setItem(null)} aria-label="Dismiss" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl opacity-70 hover:bg-canvas/16 hover:opacity-100"><X size={17} aria-hidden /></button>
+          {item.undo && <button type="button" onClick={undo} disabled={busy} className="min-h-9 shrink-0 cursor-pointer rounded-[0.625rem] bg-canvas/16 px-3 font-semibold hover:bg-canvas/25 disabled:opacity-60">{busy ? "Undoing" : "Undo"}</button>}
+          <button type="button" onClick={() => setItem(null)} aria-label="Dismiss" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-[0.625rem] opacity-70 hover:bg-canvas/16 hover:opacity-100"><X size={18} aria-hidden /></button>
         </div>
       )}
     </div>

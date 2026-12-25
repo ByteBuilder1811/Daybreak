@@ -20,7 +20,7 @@ const theme = async () => asTheme((await cookies()).get(THEME_COOKIE)?.value);
 
 export async function generateViewport(): Promise<Viewport> {
   const t = await theme();
-  const dark = "#0d0d0f", light = "#f1f1ee";
+  const dark = "#0d0d0f", light = "#f5f5f3";
   return {
     width: "device-width", initialScale: 1, viewportFit: "cover",
     themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "light" ? light : dark,

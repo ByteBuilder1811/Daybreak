@@ -281,7 +281,7 @@ test("shortfall is shown, not hidden", async ({ page }) => {
 
 test("needs_setup instead of zero when no balance", async ({ page }) => {
   await onboard(page, `nobal${Date.now()}@example.com`);
-  await expect(page.getByRole("heading", { name: "Let’s set up your starting point" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start with what’s in your account" })).toBeVisible();
   await expect(page.getByTestId("hero-amount")).toHaveCount(0);
 });
 
@@ -357,6 +357,11 @@ test("smart box: answers a price, adds in one line, learns, and undoes", async (
   // typing faster than the server answers: every entry counts
   for (const t of ["100 chai", "200 auto", "300 lunch"]) { await box.fill(t); await box.press("Enter"); }
   await expect(page.getByTestId("spendable-total")).toContainText("₹30,400");
+  // the passbook counts down entry by entry, and its newest line agrees with the total above it
+  const rows = page.getByTestId("ledger").locator("tbody").first().getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("₹30,400");
+  await expect(rows.nth(2)).toContainText("₹30,900");
 });
 
 test("add form: usual places, automatic category, calendar, and undo of a delete", async ({ page }) => {

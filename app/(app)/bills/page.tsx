@@ -1,5 +1,5 @@
 import { DateInput } from "@/components/date-input";
-import { CalendarClock, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
 import { loadFinance } from "@/server/data";
@@ -105,7 +105,7 @@ export default async function Bills() {
     <div>
       <PageHeader title="Bills & income" subtitle={owed > 0 ? <>You have <strong className="font-semibold text-ink"><Money minor={owed} currency={cur} /></strong> left to pay by {day(period.end)}</> : "Bills are held back from your daily allowance until you mark them paid"} actions={<>{add("income", "btn-ghost")}{add("bill", "btn-primary")}</>} />
       {l.schedules.filter((s) => s.active).length === 0 && open.length === 0 ? (
-        <Empty icon={CalendarClock} title="No bills or income yet">Add your rent, EMIs, subscriptions and salary. We’ll hold the bills back so you never spend money that’s already spoken for.</Empty>
+        <Empty title="No bills or income yet">Add your rent, EMIs, subscriptions and salary. We’ll hold the bills back so you never spend money that’s already spoken for.</Empty>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="space-y-8">

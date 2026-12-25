@@ -29,8 +29,8 @@ export function Form<S extends ActionState>({
       <form ref={ref} action={formAction} className={className ?? "space-y-5"}>
         {children}
         <div aria-live="polite" className="empty:hidden">
-          {state?.error && <p role="alert" className="flex gap-2 rounded-xl bg-negative/12 px-3.5 py-2.5 text-[0.9375rem] text-negative"><CircleAlert size={18} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />{state.error}</p>}
-          {inline && !state?.error && state?.ok && <p className="flex gap-2 break-words rounded-xl bg-positive/12 px-3.5 py-2.5 text-[0.9375rem] text-positive [overflow-wrap:anywhere]"><CircleCheck size={18} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />{state.ok}</p>}
+          {state?.error && <p role="alert" className="flex gap-2 rounded-[0.625rem] bg-negative/12 px-3.5 py-2.5 text-[0.9375rem] text-negative"><CircleAlert size={18} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />{state.error}</p>}
+          {inline && !state?.error && state?.ok && <p className="flex gap-2 break-words rounded-[0.625rem] bg-positive/12 px-3.5 py-2.5 text-[0.9375rem] text-positive [overflow-wrap:anywhere]"><CircleCheck size={18} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />{state.ok}</p>}
         </div>
       </form>
     </Ctx.Provider>
@@ -73,7 +73,7 @@ export function Submit({ children, variant = "primary", className = "" }: { chil
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className={`${{ primary: "btn-primary", ghost: "btn-ghost", danger: "btn-danger", quiet: "btn-quiet" }[variant]} ${className}`}>
-      {pending && <LoaderCircle size={16} className="animate-spin" aria-hidden />}{children}
+      {pending && <LoaderCircle size={18} className="animate-spin" aria-hidden />}{children}
     </button>
   );
 }

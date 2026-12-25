@@ -8,13 +8,13 @@ const RULES: [RegExp, LucideIcon][] = [
   [/school|educat|course|book/i, GraduationCap], [/pet/i, PawPrint], [/bank|loan|emi|tax|insur/i, Landmark],
 ];
 
-/** Category picture for rows. The colour is the category's own colour, the same one used in charts. */
+/** Category picture for rows, in ink on a neutral box. The category's own colour is one small dot on the corner. */
 export function CategoryIcon({ name, color, type, size = 40 }: { name?: string | null; color?: string | null; type?: string; size?: number }) {
   const Icon = type === "transfer" ? ArrowLeftRight : type === "refund" ? RotateCcw : (name && RULES.find(([r]) => r.test(name))?.[1]) || (type === "income" ? ArrowDownLeft : name ? Tag : ReceiptText);
-  const c = type === "transfer" || !color ? "var(--muted)" : color;
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: `color-mix(in oklab, ${c} 16%, transparent)`, color: `color-mix(in oklab, ${c} 62%, var(--ink))` }}>
-      <Icon size={Math.round(size * 0.46)} strokeWidth={1.75} />
+    <span aria-hidden className="relative grid shrink-0 place-items-center rounded-lg bg-raised text-ink-2" style={{ width: size, height: size }}>
+      <Icon size={18} strokeWidth={1.75} />
+      {color && type !== "transfer" && <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface" style={{ background: color }} />}
     </span>
   );
 }

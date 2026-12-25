@@ -31,10 +31,10 @@ export default async function Onboarding() {
   const of = (kind: string) => d.schedules.filter((s) => s.kind === kind);
   const blank = (name: string) => ({ name, amount: "", frequency: "monthly", anchor: d.today, end: "", categoryId: "", accountId: "", estimate: false, confirmed: true });
   const added = (items: { id: string; name: string; amount: number | null }[]) => items.length > 0 && (
-    <ul className="mb-6 divide-y divide-line rounded-xl border border-line" aria-label="Added so far">{items.map((x) => (
+    <ul className="mb-6 divide-y divide-line rounded-[0.625rem] border border-line" aria-label="Added so far">{items.map((x) => (
       <li key={x.id} className="flex items-center gap-3 px-3.5 py-2.5"><Check size={18} className="shrink-0 text-positive" aria-hidden /><span className="min-w-0 flex-1 truncate font-medium">{x.name}</span>{x.amount === null ? <span className="text-sm text-caution">No amount</span> : <Money minor={x.amount} currency={d.p.currency} className="text-ink-2" />}</li>))}</ul>
   );
-  const head = (title: string, text: string) => <><h1 className="wide text-4xl font-bold leading-[1.05]">{title}</h1><p className="mb-7 mt-2 text-ink-2">{text}</p></>;
+  const head = (title: string, text: string) => <><h1 className="text-3xl font-semibold leading-tight tracking-[-0.02em]">{title}</h1><p className="mb-7 mt-2 text-ink-2">{text}</p></>;
 
   return (
     <CurrencyProvider currency={d.p.currency} today={d.today}>
@@ -69,12 +69,12 @@ export default async function Onboarding() {
             {added(d.goals.map((g) => ({ id: g.id, name: g.name, amount: g.target_minor })))}
             <StepForm key={4} step={4} action={saveGoalAction} keyField="name" addLabel="Add goal" hasItems={d.goals.length > 0}><GoalFields accounts={[]} d={{ name: "", target: "", planned: "", deadline: "", accountId: "", tracked: false }} /></StepForm></>}
           {step === 5 && (
-            <div className="mt-10 rounded-[2rem] bg-hero p-7 text-hero-ink sm:p-10">
-              <h1 className="wide text-5xl font-bold leading-none">You’re set{d.p.display_name ? `, ${d.p.display_name}` : ""}</h1>
-              <p className="mt-3 max-w-[44ch] text-hero-2">Add what you spend as you go and today’s number keeps itself up to date. You can change anything you entered later.</p>
+            <div className="mt-10 panel p-6 sm:p-8">
+              <h1 className="text-3xl font-semibold leading-tight tracking-[-0.02em]">You’re set{d.p.display_name ? `, ${d.p.display_name}` : ""}</h1>
+              <p className="mt-3 max-w-[44ch] text-ink-2">Add what you spend as you go and today’s number keeps itself up to date. You can change anything you entered later.</p>
               <div className="mt-8 flex flex-wrap items-center gap-2">
-                <form action={onboardingStepAction}><input type="hidden" name="step" value={5} /><input type="hidden" name="done" value="1" /><button className="btn bg-hero-accent text-hero" data-testid="finish">See today’s number</button></form>
-                <form action={onboardingStepAction}><input type="hidden" name="step" value={4} /><button className="btn text-hero-2 hover:text-hero-ink">Go back</button></form>
+                <form action={onboardingStepAction}><input type="hidden" name="step" value={5} /><input type="hidden" name="done" value="1" /><button className="btn-primary" data-testid="finish">See today’s number</button></form>
+                <form action={onboardingStepAction}><input type="hidden" name="step" value={4} /><button className="btn-quiet">Go back</button></form>
               </div>
             </div>
           )}

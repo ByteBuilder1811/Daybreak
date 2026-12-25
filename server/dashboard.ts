@@ -1,7 +1,7 @@
 import "server-only";
 import type { PageCtx } from "./page";
 import { loadFinance } from "./data";
-import { activeTransactions, computeSafeToSpend, effectiveState, periodProgress, summarize } from "@/domain/finance/engine";
+import { activeTransactions, computeSafeToSpend, effectiveState, leftAfterEach, periodProgress, summarize } from "@/domain/finance/engine";
 import { addDays, dayNumber, daysInclusive, inRange } from "@/domain/finance/dates";
 
 export interface Category { id: string; name: string; color: string }
@@ -44,15 +44,21 @@ export async function buildDashboard(c: PageCtx) {
        COALESCE((SELECT sum(t.amount_minor) FROM transactions t WHERE t.goal_id=g.id AND t.type='transfer' AND t.status<>'reversed' AND t.txn_date <= $1),0)::bigint AS saved
      FROM savings_goals g WHERE NOT g.archived ORDER BY g.created_at`, [today],
   );
-  const recent = await c.tx.query<{ id: string; type: string; status: string; amount_minor: number; txn_date: string; description: string; merchant: string | null; category_id: string | null }>(
-    "SELECT id,type,status,amount_minor,txn_date,description,merchant,category_id FROM transactions ORDER BY txn_date DESC, created_at DESC LIMIT 6",
+  const recent = await c.tx.query<{ id: string; type: string; status: string; amount_minor: number; txn_date: string; description: string; merchant: string | null; category_id: string | null; account_id: string }>(
+    "SELECT id,account_id,type,status,amount_minor,txn_date,description,merchant,category_id FROM transactions ORDER BY txn_date DESC, created_at DESC LIMIT 10",
   );
+  // only this period: earlier entries were made against a different plan
+  const running = leftAfterEach(l.input, recent.map((t) => t.id));
+  // dated before the account's starting balance: that balance already includes it, so it changed nothing here
+  const opened = new Map(l.input.accounts.map((a) => [a.id, a.openingAsOf]));
+  const inBalance = recent.map((t) => t.txn_date < (opened.get(t.account_id) ?? ""));
+  const left = recent.map((t, i) => (t.txn_date >= r.periodStart && !inBalance[i] ? running[i]! : null));
   const byCategory = [...period.byCategory.entries()].filter(([, v]) => v > 0).map(([id, v]) => ({ id, name: id ? catMap.get(id)?.name ?? "Other" : "Uncategorised", color: id ? catMap.get(id)?.color ?? "#94a3b8" : "#94a3b8", amount: v })).sort((a, b) => b.amount - a.amount);
 
   const pendingReview = (await c.tx.query<{ n: number }>("SELECT count(*)::int AS n FROM transactions WHERE needs_review AND status <> 'reversed'"))[0]!.n;
   return {
     pendingReview, r, l, spentToday: day.spending, spentWeek: week.spending, spentPeriod: period.spending, incomeReceived: period.income,
-    days, incomeExpectedTotal, upcoming, goalRows, recent, byCategory, catMap,
+    days, incomeExpectedTotal, upcoming, goalRows, recent, left, inBalance, byCategory, catMap,
     progress: periodProgress(today, r.periodStart, r.periodEnd), today,
   };
 }

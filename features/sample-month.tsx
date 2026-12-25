@@ -1,17 +1,24 @@
-import { MonthCalendar, type CalDay } from "@/components/month-calendar";
+import { Ledger, type LedgerEntry } from "@/components/ledger";
 
-const SPENT = [1240, 460, 0, 890, 2150, 640, 320, 1180, 0, 760, 1490, 540, 980, 410, 1720, 0, 830, 620];
-const DUE: Record<number, CalDay["due"]> = { 21: [{ name: "Electricity", amount: 180_000, income: false }], 25: [{ name: "Netflix", amount: 64_900, income: false }], 28: [{ name: "Rent", amount: 1_400_000, income: false }], 30: [{ name: "Salary", amount: 6_200_000, income: true }] };
+const row = (key: string, date: string, name: string, note: string, amount: number, left: number): LedgerEntry => ({ key, date, name, note, amount: amount * 100, sign: -1, left: left * 100 });
+const ENTRIES = [
+  row("1", "2026-06-18", "Chai Point", "Dining", 120, 16_640), row("2", "2026-06-18", "Namma Metro", "Transport", 60, 16_760), row("3", "2026-06-18", "BigBasket", "Groceries", 440, 16_820),
+  row("4", "2026-06-17", "Swiggy", "Dining", 380, 17_260), row("5", "2026-06-17", "Apollo Pharmacy", "Health", 450, 17_640),
+];
+const DUE = [
+  { key: "e", date: "2026-06-21", name: "Electricity", amount: 180_000, income: false, overdue: false, status: "Held back" },
+  { key: "r", date: "2026-06-28", name: "Rent", amount: 1_400_000, income: false, overdue: false, status: "Held back" },
+];
 
-/** The real calendar with made-up numbers, for the signed-out screens. Labelled as an example. */
+/** The real passbook page with made-up entries, for the signed-out screens. Labelled as an example. */
 export function SampleMonth() {
-  const days: CalDay[] = Array.from({ length: 30 }, (_, i) => ({ date: `2026-06-${String(i + 1).padStart(2, "0")}`, spent: (SPENT[i] ?? 0) * 100, due: DUE[i + 1] ?? [] }));
   return (
     <figure>
-      <p className="text-xl font-semibold">Safe to spend today</p>
-      <p className="wide mt-1 text-[7rem] font-bold leading-none">₹680</p>
-      <div className="mt-8 rounded-[1.75rem] bg-surface p-6 text-ink"><MonthCalendar days={days} today="2026-06-18" allowance={130_000} nextAllowance={128_000} currency="INR" /></div>
-      <figcaption className="mt-4 text-sm font-medium">Example month with sample numbers</figcaption>
+      <div className="overflow-hidden panel">
+        <div className="px-6 pb-5 pt-6"><p className="text-ink-2">Safe to spend today</p><p className="mt-1 text-6xl font-semibold leading-none tracking-[-0.03em]">₹680</p></div>
+        <div className="border-t border-line"><Ledger entries={ENTRIES} due={DUE} today="2026-06-18" currency="INR" leftLabel="Left" caption="Example entries" /></div>
+      </div>
+      <figcaption className="mt-3 text-sm text-muted">Example with sample numbers</figcaption>
     </figure>
   );
 }

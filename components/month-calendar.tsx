@@ -47,16 +47,16 @@ export function MonthCalendar({ days, today, allowance, nextAllowance, currency,
           return (
             <button key={d.date} type="button" tabIndex={i === at ? 0 : -1} aria-pressed={i === at} aria-label={`${shortWeekday(d.date)}: ${describe(d)}`} onClick={() => setAt(i)}
               style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-              className={`relative mx-auto grid aspect-square w-full max-w-13 lg:max-w-17 cursor-pointer place-items-center rounded-full transition-colors duration-150 ${i === at && !isNow ? "bg-raised" : "hover:bg-raised"}`}>
-              {isNow ? <span aria-hidden className="absolute inset-[6%] rounded-full bg-ink" /> : d.spent > 0 && <span aria-hidden className={`bubble absolute rounded-full ${over ? "bg-negative/35" : "bg-pop"}`} style={{ width: `${size(d.spent)}%`, height: `${size(d.spent)}%`, animationDelay: `${i * 12}ms` }} />}
-              <span aria-hidden className={`tabular relative text-[0.9375rem] ${isNow ? "font-bold text-canvas" : d.spent > 0 ? over ? "font-bold text-ink" : "font-bold text-[#16140f]" : future ? "font-medium text-ink-2" : "text-muted"}`}>{Number(d.date.slice(8))}</span>
-              {d.due.length > 0 && <span aria-hidden className="absolute bottom-[8%] flex gap-0.5">{d.due.some((x) => !x.income) && <span className={`size-1.5 rounded-full ${isNow ? "bg-pop" : "bg-negative"}`} />}{d.due.some((x) => x.income) && <span className="size-1.5 rounded-full bg-positive" />}</span>}
+              className={`relative mx-auto grid aspect-square w-full max-w-13  cursor-pointer place-items-center rounded-lg transition-colors duration-150 ${i === at && !isNow ? "bg-raised" : "hover:bg-raised"}`}>
+              {isNow ? <span aria-hidden className="absolute inset-[6%] rounded-full bg-pop" /> : d.spent > 0 && <span aria-hidden className={`bubble absolute rounded-full ${over ? "bg-negative/25" : "bg-ink/12"}`} style={{ width: `${size(d.spent)}%`, height: `${size(d.spent)}%`, animationDelay: `${i * 12}ms` }} />}
+              <span aria-hidden className={`tabular relative text-[0.9375rem] ${isNow ? "font-semibold text-[#16140f]" : d.spent > 0 ? "font-semibold text-ink" : future ? "font-medium text-ink-2" : "text-muted"}`}>{Number(d.date.slice(8))}</span>
+              {d.due.length > 0 && <span aria-hidden className="absolute bottom-[8%] flex gap-0.5">{d.due.some((x) => !x.income) && <span className={`size-1.5 rounded-full ${isNow ? "bg-[#16140f]" : "bg-negative"}`} />}{d.due.some((x) => x.income) && <span className="size-1.5 rounded-full bg-positive" />}</span>}
             </button>
           );
         })}
       </div>
-      <div aria-live="polite" className="mt-auto flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-raised px-4 py-2.5 text-[0.9375rem]">
-        <span key={sel.date} className="swap-in min-w-0"><strong className="font-bold">{i18nDay(sel.date, today)}</strong><span className="ml-2 text-ink-2">{describe(sel)}</span></span>
+      <div aria-live="polite" className="mt-auto flex min-h-12 items-center justify-between gap-3 rounded-lg bg-raised px-3 py-2.5 text-[0.9375rem]">
+        <span key={sel.date} className="swap-in min-w-0"><strong className="font-semibold">{i18nDay(sel.date, today)}</strong><span className="ml-2 text-ink-2">{describe(sel)}</span></span>
         {linked && sel.date <= today && sel.spent > 0 && <Link href={`/transactions?from=${sel.date}&to=${sel.date}`} className="link shrink-0 font-semibold">See</Link>}
       </div>
     </div>

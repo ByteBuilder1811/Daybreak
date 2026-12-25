@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSafeToSpend, summarize } from "@/domain/finance/engine";
+import { computeSafeToSpend, leftAfterEach, summarize } from "@/domain/finance/engine";
 import { budgetPeriod, generateOccurrences, remainingDays, toLocalDate, addDays, daysInclusive } from "@/domain/finance/dates";
 import type { Account, FinanceInput, Goal, Occurrence, Tx } from "@/domain/finance/types";
 
@@ -235,5 +235,21 @@ describe("currency precision & incomplete estimates", () => {
   it("surfaces unknown commitment amounts instead of hiding them", () => {
     expect(computeSafeToSpend(input({ unknownAmounts: 2 })).unknownAmounts).toBe(2);
     expect(computeSafeToSpend(input()).unknownAmounts).toBe(0);
+  });
+});
+
+describe("left after each entry", () => {
+  it("counts down expenses, ignores a paid bill's payment, and adds unplanned income", () => {
+    const a = tx({ type: "expense", amount: 10_000, date: "2026-10-20" });
+    const paid = tx({ type: "expense", amount: 50_000, date: "2026-10-21", billOccurrenceKey: "bill:b1:2026-10-25" });
+    const gift = tx({ type: "income", amount: 30_000, date: "2026-10-21" });
+    const b = tx({ type: "expense", amount: 5_000, date: "2026-10-22" });
+    const i = input({ transactions: [a, paid, gift, b], billOccurrences: [bill(50_000, "2026-10-25")] });
+    expect(leftAfterEach(i, [b.id, gift.id, paid.id, a.id])).toEqual([965_000, 970_000, 940_000, 940_000]);
+    expect(leftAfterEach(i, [b.id])[0]).toBe(computeSafeToSpend(i).safeToSpend);
+  });
+  it("has no answer before a balance is set", () => {
+    const a = tx({ type: "expense", amount: 1, date: "2026-10-20" });
+    expect(leftAfterEach(input({ accounts: [acct({ openingBalance: null })], transactions: [a] }), [a.id])).toEqual([null]);
   });
 });

@@ -1,6 +1,6 @@
 import { DateInput } from "@/components/date-input";
 import Link from "next/link";
-import { Plus, ReceiptText } from "lucide-react";
+import { Plus } from "lucide-react";
 import { withPage } from "@/server/page";
 import { getCategories } from "@/server/dashboard";
 import { payee } from "@/lib/payee";
@@ -65,7 +65,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
       </FilterPanel>
       {data.rows.length === 0 ? (filtered
         ? <Empty title="No matching transactions" action={<Link className="btn-ghost" href="/transactions">Clear search and filters</Link>}>Try a different name, or a wider date range.</Empty>
-        : <Empty icon={ReceiptText} title="No transactions yet" action={<div className="flex flex-wrap justify-center gap-2"><Link className="btn-primary" href="/transactions/new">Add one</Link><Link className="btn-ghost" href="/import">Import a statement</Link></div>}>Add what you spend as you go, or bring in a statement from your bank.</Empty>
+        : <Empty title="No transactions yet" action={<div className="flex flex-wrap justify-center gap-2"><Link className="btn-primary" href="/transactions/new">Add one</Link><Link className="btn-ghost" href="/import">Import a statement</Link></div>}>Add what you spend as you go, or bring in a statement from your bank.</Empty>
       ) : (
         <div className="space-y-6" data-testid="tx-list">
           {groups.map(([d, items]) => (

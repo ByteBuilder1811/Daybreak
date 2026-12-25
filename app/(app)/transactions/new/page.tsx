@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { withPage } from "@/server/page";
 import { categoriesByUse, getHabits } from "@/server/habits";
 import { PageHeader, Empty } from "@/components/ui";
@@ -13,7 +13,7 @@ export default async function NewTx({ searchParams }: { searchParams: Promise<{ 
     accounts: await c.tx.query<{ id: string; name: string }>("SELECT id,name FROM accounts WHERE NOT archived ORDER BY created_at"),
     cats: await categoriesByUse(c.tx), habits: await getHabits(c.tx), today: c.today,
   }));
-  if (!accounts.length) return <><PageHeader title="Add a transaction" /><Empty icon={Wallet} title="Add an account first" action={<Link className="btn-primary" href="/accounts">Add an account</Link>}>Every transaction belongs to an account, so we need one to start.</Empty></>;
+  if (!accounts.length) return <><PageHeader title="Add a transaction" /><Empty title="Add an account first" action={<Link className="btn-primary" href="/accounts">Add an account</Link>}>Every transaction belongs to an account, so we need one to start.</Empty></>;
   const type = ["expense", "income", "refund", "transfer"].includes(sp.type ?? "") ? sp.type! : "expense";
   return (
     <div className="mx-auto max-w-[40rem]">

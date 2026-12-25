@@ -4,7 +4,7 @@ A mobile-first personal finance app (installable PWA). It answers one question â
 
 <p align="center"><img src="docs/screenshots/dashboard-desktop.png" width="860" alt="Today screen on desktop, light theme" /></p>
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="250" alt="Today screen on a phone: safe to spend, and the month strip" />
+  <img src="docs/screenshots/dashboard.png" width="250" alt="Today screen on a phone: safe to spend, and the passbook" />
   <img src="docs/screenshots/transactions.png" width="250" alt="Transactions grouped by day" />
   <img src="docs/screenshots/bills.png" width="250" alt="Bills due this period" />
 </p>

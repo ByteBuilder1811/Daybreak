@@ -24,7 +24,7 @@ export function LabControls({ scenarios }: { scenarios: { name: string; title: s
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-primary" disabled={pending} onClick={() => run(scenarios.map((s) => s.name))}><Play size={16} aria-hidden /> Run all scenarios</button>
+        <button type="button" className="btn-primary" disabled={pending} onClick={() => run(scenarios.map((s) => s.name))}><Play size={18} aria-hidden /> Run all scenarios</button>
         <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => { const r = await reconcileAction(); setMsg(`Reconciliation: ${r.found} mismatch${r.found === 1 ? "" : "es"} found, ${r.remaining} left.`); })}>Reconcile with provider</button>
       </div>
       <p aria-live="polite" className="text-sm text-muted">{running ? `Running: ${scenarios.find((s) => s.name === running)?.title}…` : msg}</p>
@@ -42,7 +42,7 @@ export function LabControls({ scenarios }: { scenarios: { name: string; title: s
                 <ul className="mt-3 space-y-1.5 text-[0.9375rem]">
                   {r.checks.map((c) => (
                     <li key={c.label} className={`flex items-start gap-2 ${c.pass ? "text-positive" : "text-negative"}`}>
-                      {c.pass ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-label="passed" /> : <XCircle size={16} className="mt-0.5 shrink-0" aria-label="failed" />}<span>{c.label}</span>
+                      {c.pass ? <CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-label="passed" /> : <XCircle size={18} className="mt-0.5 shrink-0" aria-label="failed" />}<span>{c.label}</span>
                     </li>
                   ))}
                   <li><a className="link" href={`/lab?payment=${r.paymentId}#inspect`}>Inspect events and ledger</a></li>

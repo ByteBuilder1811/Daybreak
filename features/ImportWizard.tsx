@@ -75,7 +75,7 @@ export function ImportWizard({ accounts, currency }: { accounts: { id: string; n
         <form action={(fd) => { setRemap(false); pvAction(fd); }} className="card space-y-5">
           <div><h2 className="text-lg font-semibold">Which column is which?</h2><p className="text-[0.9375rem] text-ink-2">Use one amount column, or a debit and a credit column.</p></div>
           {hidden}<MappingFields p={p} />
-          {p.rowsPreview && <div className="overflow-x-auto rounded-xl bg-sunken p-3"><table className="text-sm"><thead><tr>{p.header.map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-1 text-left font-medium">{h}</th>)}</tr></thead><tbody>{p.rowsPreview.map((r, i) => <tr key={i} className="text-ink-2">{p.header.map((_, j) => <td key={j} className="whitespace-nowrap px-3 py-1">{r[j]}</td>)}</tr>)}</tbody></table></div>}
+          {p.rowsPreview && <div className="overflow-x-auto rounded-[0.625rem] bg-sunken p-3"><table className="text-sm"><thead><tr>{p.header.map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-1 text-left font-medium">{h}</th>)}</tr></thead><tbody>{p.rowsPreview.map((r, i) => <tr key={i} className="text-ink-2">{p.header.map((_, j) => <td key={j} className="whitespace-nowrap px-3 py-1">{r[j]}</td>)}</tr>)}</tbody></table></div>}
           {pv?.error && <p role="alert" className="text-negative">{pv.error}</p>}
           <Submit>Preview</Submit>
         </form>

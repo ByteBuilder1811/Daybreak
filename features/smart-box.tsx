@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowUp, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { quickAddAction } from "@/server/actions";
 import { canAfford } from "@/domain/finance/afford";
 import { formatMoney, toInputString, unitOf } from "@/domain/finance/money";
@@ -45,14 +45,14 @@ export function SmartBox({ safeToSpend, todayRemaining, remainingDays, tomorrow,
     : <><strong>Not this period.</strong> You’d be {m(a.short)} short for your bills and savings.</>;
 
   return (
-    <section aria-label="Quick add" data-testid="smart-box" className="rounded-[1.75rem] bg-surface p-2 text-ink">
+    <section aria-label="Quick add" data-testid="smart-box">
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="relative">
         <label htmlFor="smart" className="sr-only">Add a payment, or check if you can afford something</label>
         <input id="smart" ref={input} value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} autoComplete="off" autoCapitalize="none" enterKeyHint="done" maxLength={120} aria-describedby="smart-answer"
-          placeholder="Try 250 swiggy, or just 3000" className="min-h-14 w-full rounded-full bg-raised pl-5 pr-16 !text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent-ink" />
-        <button type="submit" disabled={!q} aria-label={!q ? "Add" : q.payee ? `Add ${m(q.amount)} ${q.payee}` : `Fill in the details for ${m(q.amount)}`} className="absolute inset-y-0 right-1.5 my-auto grid size-11 cursor-pointer place-items-center rounded-full bg-accent text-on-accent transition-[opacity,transform] duration-150 active:scale-95 disabled:cursor-default disabled:bg-raised disabled:text-muted">{busy > 0 && !q ? <LoaderCircle size={19} className="animate-spin" aria-hidden /> : <ArrowUp size={20} strokeWidth={2.25} aria-hidden />}</button>
+          placeholder="Try 250 swiggy, or just 3000" className="input !min-h-13 !pr-20 !text-lg" />
+        <button type="submit" disabled={!q} aria-label={!q ? "Add" : q.payee ? `Add ${m(q.amount)} ${q.payee}` : `Fill in the details for ${m(q.amount)}`} className="absolute inset-y-0 right-1.5 my-auto h-10 min-w-15 cursor-pointer rounded-md bg-accent px-3.5 font-semibold text-on-accent transition-[opacity,background-color,color] duration-150 disabled:cursor-default disabled:bg-raised disabled:text-muted">{busy > 0 && !q ? <LoaderCircle size={18} className="mx-auto animate-spin" aria-label="Saving" /> : "Add"}</button>
       </form>
-      <div id="smart-answer" aria-live="polite" className="px-3 pb-1.5 pt-2.5 text-[0.9375rem]">
+      <div id="smart-answer" aria-live="polite" className="pt-2.5 text-[0.9375rem]">
         {err ? <p className="text-negative">{err}</p>
           : q ? (
             <p data-testid="smart-answer" className="swap-in">{a ? <span className={tone}>{answer}</span> : <span className="text-positive">Money in: {m(q.amount)}{q.payee && ` from ${q.payee}`}</span>}{q.payee && a && <span className="text-ink-2"> Press enter to add {q.payee}{q.daysAgo ? " for yesterday" : ""}.</span>}</p>

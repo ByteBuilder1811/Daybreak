@@ -51,7 +51,7 @@ export default async function Settings() {
             </div></CaptureToken>
           )}
           {tokens.length > 0 && (
-            <ul className="mt-6 divide-y divide-line rounded-xl border border-line">{tokens.map((t) => (
+            <ul className="mt-6 divide-y divide-line rounded-[0.625rem] border border-line">{tokens.map((t) => (
               <li key={t.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2"><span className="min-w-0"><span className="block truncate font-medium">{t.label}</span><span className="text-sm text-muted">{t.revoked_at ? "Turned off" : t.last_used_at ? `Last used ${new Date(t.last_used_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: p.timezone })}` : "Not used yet"}</span></span>
                 {!t.revoked_at && <ActionButton variant="quiet" action={revokeIngestTokenAction} fields={{ id: t.id }}>Turn off</ActionButton>}</li>))}</ul>
           )}
@@ -75,7 +75,7 @@ export default async function Settings() {
 
         <Section id="rv" title="Asking what a payment was for" text="Recorded payments wait in Review until you label them.">
           <Form action={saveReviewModeAction}>
-            <div className="divide-y divide-line rounded-xl border border-line">{([["instant", "Right away", "Ask whenever you open the app"], ["daily", "Once a day", "Ask in the evening, after 8 pm"], ["off", "Only in the inbox", "Never interrupt, just keep a list"]] as const).map(([v, t, d]) => (
+            <div className="divide-y divide-line rounded-[0.625rem] border border-line">{([["instant", "Right away", "Ask whenever you open the app"], ["daily", "Once a day", "Ask in the evening, after 8 pm"], ["off", "Only in the inbox", "Never interrupt, just keep a list"]] as const).map(([v, t, d]) => (
               <label key={v} className="flex cursor-pointer items-start gap-3 px-4 py-3"><input type="radio" name="mode" value={v} defaultChecked={p.review_mode === v} className="mt-0.5 size-5 shrink-0" /><span><span className="block font-medium">{t}</span><span className="block text-sm text-muted">{d}</span></span></label>))}</div>
             <Submit variant="ghost">Save preference</Submit>
           </Form>

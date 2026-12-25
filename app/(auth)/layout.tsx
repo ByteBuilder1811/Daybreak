@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Logo />
         <div className="mx-auto flex w-full max-w-[24rem] flex-1 flex-col justify-center py-10">{children}</div>
       </main>
-      <aside className="m-3 hidden items-center rounded-[2.5rem] bg-hero p-12 text-hero-ink lg:flex" aria-label="Example of the Today screen"><div className="mx-auto w-full max-w-[34rem]"><SampleMonth /></div></aside>
+      <aside className="hidden items-center border-l border-line bg-raised p-12 lg:flex" aria-label="Example of the Today screen"><div className="mx-auto w-full max-w-[36rem]"><SampleMonth /></div></aside>
     </div>
   );
 }

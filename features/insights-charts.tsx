@@ -19,7 +19,7 @@ export function Weeks({ data, symbol }: { data: { label: string; spending: numbe
   return (
     <div role="img" aria-label={`Weekly spending: ${data.map((d) => `week of ${d.label} ${fmt(symbol)(d.spending)}`).join(", ")}`} className="h-36">
       <ResponsiveContainer><BarChart data={data} margin={{ left: 0, right: 0, top: 8 }}><XAxis dataKey="label" tick={tick} tickLine={false} axisLine={false} interval="preserveStartEnd" /><Tooltip {...tip} formatter={fmt(symbol)} labelFormatter={(l) => `Week from ${l}`} />
-        <Bar dataKey="spending" name="Spending" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>{data.map((d, i) => <Cell key={d.label} fill={i === data.length - 1 ? "var(--accent)" : "var(--line-strong)"} />)}</Bar></BarChart></ResponsiveContainer>
+        <Bar dataKey="spending" name="Spending" radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>{data.map((d, i) => <Cell key={d.label} fill={i === data.length - 1 ? "var(--pop)" : "var(--line-strong)"} />)}</Bar></BarChart></ResponsiveContainer>
     </div>
   );
 }

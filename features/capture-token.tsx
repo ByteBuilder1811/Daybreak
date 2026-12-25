@@ -16,10 +16,10 @@ export function CaptureToken({ children }: { children: ReactNode }) {
       <div aria-live="polite" className="empty:hidden">
         {state?.error && <p role="alert" className="text-negative">{state.error}</p>}
         {token && (
-          <div className="rounded-xl bg-accent-soft p-4">
+          <div className="rounded-[0.625rem] bg-accent-soft p-4">
             <p className="font-medium">Copy this now, it’s shown only once</p>
             <div className="mt-2 flex items-center gap-2"><code className="min-w-0 flex-1 break-all rounded-lg bg-surface px-3 py-2 text-sm">{token}</code>
-              <button type="button" className="btn-primary shrink-0" onClick={async () => { try { await navigator.clipboard.writeText(token); setCopied(true); } catch { /* clipboard blocked: the text can still be selected */ } }}>{copied ? <Check size={17} aria-hidden /> : <Copy size={17} aria-hidden />}{copied ? "Copied" : "Copy"}</button></div>
+              <button type="button" className="btn-primary shrink-0" onClick={async () => { try { await navigator.clipboard.writeText(token); setCopied(true); } catch { /* clipboard blocked: the text can still be selected */ } }}>{copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}{copied ? "Copied" : "Copy"}</button></div>
           </div>
         )}
       </div>

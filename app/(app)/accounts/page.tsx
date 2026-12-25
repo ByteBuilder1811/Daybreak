@@ -1,4 +1,4 @@
-import { Banknote, CreditCard, Landmark, Plus, Smartphone, Vault, Wallet } from "lucide-react";
+import { Banknote, CreditCard, Landmark, Plus, Smartphone, Vault } from "lucide-react";
 import { withPage } from "@/server/page";
 import { loadFinance } from "@/server/data";
 import { toInputString } from "@/domain/finance/money";
@@ -29,14 +29,14 @@ export default async function Accounts() {
   return (
     <div>
       <PageHeader title="Accounts" actions={add} subtitle={accounts.length > 0 && !missing ? <>You can spend from <strong className="font-semibold text-ink"><Money minor={total} currency={cur} /></strong> across {spendable.size} {spendable.size === 1 ? "account" : "accounts"}</> : undefined} />
-      {accounts.length === 0 ? <Empty icon={Wallet} title="No accounts yet">Start with the account you spend from most, and the balance your bank app shows right now.</Empty> : (
+      {accounts.length === 0 ? <Empty title="No accounts yet">Start with the account you spend from most, and the balance your bank app shows right now.</Empty> : (
         <ul className="divide-y divide-line panel">{accounts.map((a) => {
           const bal = accountBalance(a, active, today);
           const Icon = ICON[a.kind];
           const shown = bal === null ? <Badge tone="warn">Add balance</Badge> : <Money minor={bal} currency={cur} className="text-lg font-semibold" />;
           return (
             <li key={a.id} className="flex items-center gap-3 px-4 py-4 max-sm:items-start" data-testid="account-row">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-raised text-ink-2"><Icon size={20} strokeWidth={1.75} aria-hidden /></span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-[0.625rem] bg-raised text-ink-2"><Icon size={18} strokeWidth={1.75} aria-hidden /></span>
               <span className="min-w-0 flex-1"><span className="block font-semibold max-sm:line-clamp-2 sm:truncate">{a.name}</span>
                 <span className="block sm:hidden">{shown}</span>
                 <span className="block text-sm text-muted">{a.openingBalance === null ? "Starting balance not set" : <>Started at <Money minor={a.openingBalance} currency={cur} /> on {date(a.openingAsOf!)}</>}</span>

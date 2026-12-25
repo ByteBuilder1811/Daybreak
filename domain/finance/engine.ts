@@ -183,6 +183,19 @@ export function computeSafeToSpend(input: FinanceInput): SafeToSpend {
   };
 }
 
+/**
+ * What was left to spend after each entry: the same calculation, run again without the entries that came later.
+ * `idsNewestFirst` are transaction ids. A shortfall shows as a negative number; before setup there is no answer.
+ */
+export function leftAfterEach(input: FinanceInput, idsNewestFirst: string[]): (Minor | null)[] {
+  const later = new Set<string>();
+  return idsNewestFirst.map((id) => {
+    const left = computeSafeToSpend({ ...input, transactions: input.transactions.filter((t) => !later.has(t.id)) }).safeToSpend;
+    later.add(id);
+    return left;
+  });
+}
+
 // ---------- reporting (same classification as the dashboard) ----------
 export interface PeriodSummary {
   from: LocalDate;

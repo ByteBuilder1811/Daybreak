@@ -1,5 +1,5 @@
 import { DateInput } from "@/components/date-input";
-import { PiggyBank, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { withPage } from "@/server/page";
 import { loadFinance } from "@/server/data";
 import { toInputString } from "@/domain/finance/money";
@@ -32,7 +32,7 @@ export default async function Goals() {
   return (
     <div>
       <PageHeader title="Savings" subtitle="Saved counts only money you’ve really moved" actions={add} />
-      {data.goals.length === 0 ? <Empty icon={PiggyBank} title="No goals yet">An emergency fund is a good first one. We’ll hold back a little each period so it actually happens.</Empty> : (
+      {data.goals.length === 0 ? <Empty title="No goals yet">An emergency fund is a good first one. We’ll hold back a little each period so it actually happens.</Empty> : (
         <ul className="grid gap-4 md:grid-cols-2">{data.goals.map((g) => {
           const from = accts.filter((a) => a.id !== g.account_id);
           const pct = Math.floor((g.saved / g.target_minor) * 100);

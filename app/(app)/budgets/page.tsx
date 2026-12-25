@@ -4,7 +4,7 @@ import { loadFinance } from "@/server/data";
 import { summarize } from "@/domain/finance/engine";
 import { budgetPeriod, addDays, daysInclusive } from "@/domain/finance/dates";
 import { toInputString } from "@/domain/finance/money";
-import { Plus, Target } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Sheet } from "@/components/sheet";
 import { MoneyInput } from "@/components/currency";
 import { CategoryIcon } from "@/components/category-icon";
@@ -56,7 +56,7 @@ export default async function Budgets() {
     <div>
       <PageHeader title="Budgets" subtitle={`${day(period.start)} to ${day(period.end)}, ${left} ${left === 1 ? "day" : "days"} left`} actions={<><Sheet trigger="New category" triggerClass="btn-ghost" title="New category"><Form action={saveCategoryAction}><Field label="Name" name="name"><input name="name" required maxLength={60} placeholder="Pets" className="input" /></Field><Submit className="w-full">Add category</Submit></Form></Sheet>
         <Sheet trigger={<><Plus size={18} aria-hidden />Set a budget</>} triggerClass="btn-primary" title="Set a budget">{form()}</Sheet></>} />
-      {d.budgets.length === 0 && <Empty icon={Target} title="No budgets yet">Set one limit for everything, or for the categories that tend to run away from you.</Empty>}
+      {d.budgets.length === 0 && <Empty title="No budgets yet">Set one limit for everything, or for the categories that tend to run away from you.</Empty>}
       {overall && (
         <section className="card mb-6" data-testid="budget-row" aria-label="Overall budget">
           <div className="flex items-start justify-between gap-3"><div><p className="text-ink-2">Spent on everything</p><p className="mt-1 text-4xl font-semibold leading-none tracking-[-0.02em]"><Money minor={spentOf(overall)} currency={cur} /></p></div>{edit(overall)}</div>

@@ -61,7 +61,7 @@ export function Palette({ pages }: { pages: Page[] }) {
       {open && (
         <div className="flex max-h-[inherit] flex-col">
           <div className="relative border-b border-line">
-            <Search size={20} strokeWidth={1.75} className="absolute left-5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+            <Search size={18} strokeWidth={1.75} className="absolute left-5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
             <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setAt(0); }} placeholder="Search, or type 250 swiggy" role="combobox" aria-expanded aria-controls={`${id}l`} aria-activedescendant={rows[sel] ? `${id}-${sel}` : undefined} aria-label="Search or add"
               className="min-h-16 w-full bg-transparent pl-13 pr-5 text-lg text-ink outline-none placeholder:text-muted"
               onKeyDown={(e) => {
@@ -74,11 +74,11 @@ export function Palette({ pages }: { pages: Page[] }) {
             {rows.map((r, i) => (
               <li key={r.key} role="presentation">
                 {(i === 0 || rows[i - 1]!.group !== r.group) && <p className="px-3 pb-1 pt-3 text-sm text-muted">{r.group}</p>}
-                <div id={`${id}-${i}`} role="option" aria-selected={i === sel} onPointerMove={() => setAt(i)} onClick={r.run} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 ${i === sel ? "bg-raised" : ""}`}>
+                <div id={`${id}-${i}`} role="option" aria-selected={i === sel} onPointerMove={() => setAt(i)} onClick={r.run} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[0.625rem] px-3 ${i === sel ? "bg-raised" : ""}`}>
                   <r.icon size={18} strokeWidth={1.75} className={`shrink-0 ${i === sel ? "text-accent-ink" : "text-muted"}`} aria-hidden />
                   <span className="min-w-0 flex-1 truncate font-medium">{r.label}</span>
                   {r.hint && <span className="tabular shrink-0 text-sm text-muted">{r.hint}</span>}
-                  {i === sel && <CornerDownLeft size={15} className="shrink-0 text-muted max-md:hidden" aria-hidden />}
+                  {i === sel && <CornerDownLeft size={18} className="shrink-0 text-muted max-md:hidden" aria-hidden />}
                 </div>
               </li>
             ))}

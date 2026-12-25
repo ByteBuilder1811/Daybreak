@@ -10,7 +10,7 @@ export default async function Signup() {
   if (await getUser()) redirect("/");
   return (
     <>
-      <h1 className="wide text-5xl font-bold leading-[1.02]">Know what you can spend today</h1>
+      <h1 className="text-4xl font-semibold leading-tight tracking-[-0.02em]">Know what you can spend today</h1>
       <p className="mb-8 mt-2 text-ink-2">After rent, bills and savings are taken care of. You enter the numbers yourself, and we never ask for a bank password.</p>
       <Form action={signUpAction}>
         <Field label="Email" name="email"><input name="email" type="email" autoComplete="email" required className="input" /></Field>
