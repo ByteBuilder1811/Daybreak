@@ -48,9 +48,9 @@ export function Toaster() {
   };
   const bad = item?.tone === "error";
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center md:bottom-6 md:left-60">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[60] flex justify-center md:bottom-8">
       {item && (
-        <div key={item.key} data-testid="toast" onPointerEnter={hold} onPointerLeave={() => start(3000)} className="toast pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-2xl bg-ink py-2 pl-4 pr-2 text-canvas shadow-float">
+        <div key={item.key} data-testid="toast" onPointerEnter={hold} onPointerLeave={() => start(3000)} className="toast pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-full bg-ink py-2 pl-4 pr-2 text-canvas shadow-float">
           {bad ? <CircleAlert size={20} strokeWidth={2} className="shrink-0" aria-hidden /> : <CircleCheck size={20} strokeWidth={2} className="shrink-0" aria-hidden />}
           <span className="min-w-0 py-1 font-medium leading-snug">{item.text}</span>
           {item.undo && <button type="button" onClick={undo} disabled={busy} className="min-h-9 shrink-0 cursor-pointer rounded-xl bg-canvas/16 px-3 font-semibold hover:bg-canvas/25 disabled:opacity-60">{busy ? "Undoing" : "Undo"}</button>}

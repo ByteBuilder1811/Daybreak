@@ -45,7 +45,7 @@ export default async function Insights() {
   const m = (v: number) => <Money minor={v} currency={d.p.currency} />;
   const whole = pie.reduce((a, p) => a + p.value, 0) || 1;
   return (
-    <div className="mx-auto max-w-[60rem]">
+    <div>
       <PageHeader title="Insights" subtitle={`${day(period.start)} to ${day(period.end)}`} />
       {!hasData ? <Empty icon={ChartColumn} title="Nothing to show yet" action={<Link href="/import" className="btn-primary">Import a statement</Link>}>Patterns show up after a week or two of transactions. Importing a statement gets you there now.</Empty> : (
         <div className="space-y-8">
@@ -60,10 +60,10 @@ export default async function Insights() {
               {pie.length === 0 ? <p className="text-ink-2">No spending this period</p> : <ul className="space-y-4">{pie.map((p) => (
                 <li key={p.name}><Link href={p.id ? `/transactions?category=${p.id}&from=${period.start}&to=${period.end}` : `/transactions?category=none&from=${period.start}&to=${period.end}`} className="group flex items-center gap-3"><CategoryIcon name={p.name} color={p.color} size={36} />
                   <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between gap-3"><span className="truncate font-medium decoration-accent-ink/50 group-hover:underline">{p.name}</span><span className="tabular shrink-0">{sym}{p.value.toLocaleString("en-IN")} <span className="ml-1 inline-block w-9 text-right text-sm text-muted">{share(p.value / whole)}</span></span></div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: p.color }} /></div></div></Link></li>))}</ul>}</section>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-raised"><div className="grow-x h-full rounded-full" style={{ width: `${(p.value / pie[0]!.value) * 100}%`, background: p.color }} /></div></div></Link></li>))}</ul>}</section>
             <div className="space-y-6">
               <section className="card" aria-labelledby="wk"><SectionTitle id="wk">Week by week</SectionTitle><Weeks data={weeks.slice(Math.max(0, Math.min(weeks.length - 4, weeks.findIndex((w) => w.spending > 0))))} symbol={sym} /></section>
-              <section className="card"><h2 className="text-ink-2">Regular bills come to</h2><p className="mt-1 text-3xl font-semibold leading-tight tracking-[-0.02em]">{m(recurringTotal)}</p><p className="text-sm text-muted">a month on average</p></section>
+              <section className="card"><h2 className="text-ink-2">Regular bills come to</h2><p className="mt-1 wide text-3xl font-bold leading-tight">{m(recurringTotal)}</p><p className="text-sm text-muted">a month on average</p></section>
             </div>
           </div>
         </div>

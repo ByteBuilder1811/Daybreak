@@ -56,7 +56,7 @@ export default async function Bills() {
     return (
       <section aria-labelledby={`${kind}-h`}>
         <SectionTitle id={`${kind}-h`}>{kind === "bill" ? "Regular bills" : "Income"}</SectionTitle>
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{mine.map((s) => {
+        <ul className="divide-y divide-line overflow-hidden panel">{mine.map((s) => {
           const c = s.category_id ? catMap.get(s.category_id) : undefined;
           return (
             <li key={s.id} className="flex items-center gap-3 px-4 py-3" data-testid={`${kind}-card`}>
@@ -113,13 +113,13 @@ export default async function Bills() {
             {([["due-h", `By ${day(period.end)}`, open.filter((o) => o.due_date <= period.end)], ["later-h", "Later", open.filter((o) => o.due_date > period.end)]] as const).map(([id, title, items]) => items.length > 0 && (
               <section key={id} aria-labelledby={id}>
                 <SectionTitle id={id}>{title}</SectionTitle>
-                <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{items.map((o) => dueRow(o))}</ul>
+                <ul className="divide-y divide-line panel">{items.map((o) => dueRow(o))}</ul>
               </section>
             ))}
             {done.length > 0 && (
               <section aria-labelledby="done-h">
                 <SectionTitle id="done-h">Done</SectionTitle>
-                <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{done.map((o) => (
+                <ul className="divide-y divide-line panel">{done.map((o) => (
                   <li key={o.id} className="flex items-center gap-3 px-4 py-2.5">
                     <span className="min-w-0 flex-1"><span className="block truncate">{o.s.name}</span><span className="text-sm text-muted">{day(o.due_date)}</span></span>
                     <Money minor={o.amount_minor} currency={cur} className="text-ink-2" />

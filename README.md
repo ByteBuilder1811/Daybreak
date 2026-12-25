@@ -20,7 +20,7 @@ A mobile-first personal finance app (installable PWA). It answers one question �
 - **One smart box** — type `250 swiggy` to record it (category and account are worked out from your habits), or just `3000` to see whether today can take it. No AI involved.
 - **Search and add anywhere** — ⌘K / Ctrl+K finds pages and transactions and accepts the same one-line entry.
 - **Undo** — adding, deleting, paying and skipping can all be taken back from the confirmation.
-- **Month strip** — every day of the budget period in one view: what you spent, today, and the bills and income still to come. Drag, tap or use the arrow keys to read a day.
+- **Month calendar** — every day is a bubble sized by what you spent, red when it went over the allowance, with dots for bills and income ahead.
 - **Dark and light themes** — dark by default, light for daylight, or match the phone.
 - **Bills, income and savings goals** — recurring schedules (month-end safe), overdue tracking, planned versus actually-moved savings.
 - **Budgets and insights** — category and overall budgets with warnings, spending by category, weekly trends, income versus spending.

@@ -96,7 +96,7 @@ test.describe.serial("primary journey", () => {
   test("add expense updates dashboard; edit and delete", async ({ page }) => {
     const daily = Math.floor(27000 / T.remaining);
 
-    await page.getByRole("link", { name: "Add expense" }).click();
+    await page.getByRole("link", { name: "Add expense" }).first().click();
     await page.getByLabel("Amount").fill("500");
     await page.getByLabel("Paid to").fill("Cafe Coffee");
     await page.getByRole("button", { name: "Add expense" }).click();
@@ -305,11 +305,11 @@ test("theme choice applies at once and survives a reload", async ({ page }) => {
   await page.goto("/settings");
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const dark = await bg();
-  await page.getByText("Light", { exact: true }).click();
+  await page.getByText("Dark", { exact: true }).click();
   await expect.poll(bg).not.toBe(dark);
   const light = await bg();
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await bg()).toBe(light);
 });
 
@@ -321,12 +321,12 @@ test("labels are connected to their fields and the month strip works from the ke
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLLabelElement>("main label[for]")].filter((l) => !document.getElementById(l.htmlFor)).length), { message: url }).toBe(0);
   }
   await page.goto("/");
-  const strip = page.getByRole("slider", { name: "Days in this budget period" });
-  await strip.focus();
+  const days = page.getByRole("group", { name: "Days in this budget period" }).getByRole("button");
+  await days.nth(T.d - 1).focus();
   await page.keyboard.press("Home");
-  await expect(strip).toHaveAttribute("aria-valuenow", "1");
+  await expect(days.first()).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(strip).toHaveAttribute("aria-valuenow", "2");
+  await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("smart box: answers a price, adds in one line, learns, and undoes", async ({ page }) => {

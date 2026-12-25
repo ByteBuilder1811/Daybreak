@@ -22,7 +22,7 @@ export function PwaRegister() {
   if (dismissed || (!evt && !ios)) return null;
   const close = () => { setDismissed(true); try { localStorage.setItem("pwa-dismissed", "1"); } catch {} };
   return (
-    <div role="region" aria-label="Install app" className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-float md:bottom-4 md:left-auto md:right-4 md:max-w-sm">
+    <div role="region" aria-label="Install app" className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex items-start gap-3 panel p-4 shadow-float md:bottom-4 md:left-auto md:right-4 md:max-w-sm">
       <Mark size={40} />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">Keep Daybreak on your home screen</p>

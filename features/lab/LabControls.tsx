@@ -28,7 +28,7 @@ export function LabControls({ scenarios }: { scenarios: { name: string; title: s
         <button type="button" className="btn-ghost" disabled={pending} onClick={() => start(async () => { const r = await reconcileAction(); setMsg(`Reconciliation: ${r.found} mismatch${r.found === 1 ? "" : "es"} found, ${r.remaining} left.`); })}>Reconcile with provider</button>
       </div>
       <p aria-live="polite" className="text-sm text-muted">{running ? `Running: ${scenarios.find((s) => s.name === running)?.title}…` : msg}</p>
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
+      <ul className="divide-y divide-line panel">
         {scenarios.map((s) => {
           const r = results[s.name];
           const passed = r?.checks.every((c) => c.pass);

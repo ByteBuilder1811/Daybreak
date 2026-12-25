@@ -13,7 +13,7 @@ export function CategoryIcon({ name, color, type, size = 40 }: { name?: string |
   const Icon = type === "transfer" ? ArrowLeftRight : type === "refund" ? RotateCcw : (name && RULES.find(([r]) => r.test(name))?.[1]) || (type === "income" ? ArrowDownLeft : name ? Tag : ReceiptText);
   const c = type === "transfer" || !color ? "var(--muted)" : color;
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-xl" style={{ width: size, height: size, background: `color-mix(in oklab, ${c} 16%, transparent)`, color: `color-mix(in oklab, ${c} 62%, var(--ink))` }}>
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: `color-mix(in oklab, ${c} 16%, transparent)`, color: `color-mix(in oklab, ${c} 62%, var(--ink))` }}>
       <Icon size={Math.round(size * 0.46)} strokeWidth={1.75} />
     </span>
   );

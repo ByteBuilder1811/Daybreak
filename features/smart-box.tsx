@@ -45,19 +45,19 @@ export function SmartBox({ safeToSpend, todayRemaining, remainingDays, tomorrow,
     : <><strong>Not this period.</strong> You’d be {m(a.short)} short for your bills and savings.</>;
 
   return (
-    <section aria-label="Quick add" data-testid="smart-box">
+    <section aria-label="Quick add" data-testid="smart-box" className="rounded-[1.75rem] bg-surface p-2 text-ink">
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="relative">
         <label htmlFor="smart" className="sr-only">Add a payment, or check if you can afford something</label>
         <input id="smart" ref={input} value={text} onChange={(e) => { setText(e.target.value); setErr(""); }} autoComplete="off" autoCapitalize="none" enterKeyHint="done" maxLength={120} aria-describedby="smart-answer"
-          placeholder="Try 250 swiggy, or just 3000" className="input min-h-14 !rounded-2xl !pl-4 !pr-16 !text-lg" />
-        <button type="submit" disabled={!q} aria-label={!q ? "Add" : q.payee ? `Add ${m(q.amount)} ${q.payee}` : `Fill in the details for ${m(q.amount)}`} className="absolute inset-y-0 right-2 my-auto grid size-10 cursor-pointer place-items-center rounded-xl bg-accent text-on-accent transition-[opacity,transform] duration-150 active:scale-95 disabled:cursor-default disabled:bg-raised disabled:text-muted">{busy > 0 && !q ? <LoaderCircle size={19} className="animate-spin" aria-hidden /> : <ArrowUp size={20} strokeWidth={2.25} aria-hidden />}</button>
+          placeholder="Try 250 swiggy, or just 3000" className="min-h-14 w-full rounded-full bg-raised pl-5 pr-16 !text-lg font-medium text-ink outline-none placeholder:font-normal placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent-ink" />
+        <button type="submit" disabled={!q} aria-label={!q ? "Add" : q.payee ? `Add ${m(q.amount)} ${q.payee}` : `Fill in the details for ${m(q.amount)}`} className="absolute inset-y-0 right-1.5 my-auto grid size-11 cursor-pointer place-items-center rounded-full bg-accent text-on-accent transition-[opacity,transform] duration-150 active:scale-95 disabled:cursor-default disabled:bg-raised disabled:text-muted">{busy > 0 && !q ? <LoaderCircle size={19} className="animate-spin" aria-hidden /> : <ArrowUp size={20} strokeWidth={2.25} aria-hidden />}</button>
       </form>
-      <div id="smart-answer" aria-live="polite" className="mt-2 min-h-6 px-1 text-[0.9375rem]">
+      <div id="smart-answer" aria-live="polite" className="px-3 pb-1.5 pt-2.5 text-[0.9375rem]">
         {err ? <p className="text-negative">{err}</p>
           : q ? (
-            <p data-testid="smart-answer">{a ? <span className={tone}>{answer}</span> : <span className="text-positive">Money in: {m(q.amount)}{q.payee && ` from ${q.payee}`}</span>}{q.payee && a && <span className="text-ink-2"> Press enter to add {q.payee}{q.daysAgo ? " for yesterday" : ""}.</span>}</p>
+            <p data-testid="smart-answer" className="swap-in">{a ? <span className={tone}>{answer}</span> : <span className="text-positive">Money in: {m(q.amount)}{q.payee && ` from ${q.payee}`}</span>}{q.payee && a && <span className="text-ink-2"> Press enter to add {q.payee}{q.daysAgo ? " for yesterday" : ""}.</span>}</p>
           ) : usual.length > 0 ? (
-            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">{usual.map((u) => <button key={u} type="button" onClick={() => { setText(` ${u.toLowerCase()}`); requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(0, 0); }); }} className="chip shrink-0">{u}</button>)}</div>
+            <div className="swap-in flex gap-2 overflow-x-auto [scrollbar-width:none]">{usual.map((u) => <button key={u} type="button" onClick={() => { setText(` ${u.toLowerCase()}`); requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(0, 0); }); }} className="chip shrink-0">{u}</button>)}</div>
           ) : <p className="text-muted">Name a price and we’ll tell you if today can take it.</p>}
       </div>
     </section>

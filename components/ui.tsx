@@ -11,10 +11,10 @@ export function Money({ minor, currency = "INR", sign, className = "", tone }: {
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.015em]">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-[62ch] text-[0.9375rem] text-ink-2">{subtitle}</p>}
+        <h1 className="wide text-4xl font-bold leading-[1.05] sm:text-5xl">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-[62ch] text-[0.9375rem] text-ink-2">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -22,24 +22,24 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function SectionTitle({ id, children, action }: { id?: string; children: ReactNode; action?: ReactNode }) {
-  return <div className="mb-3 flex items-baseline justify-between gap-3"><h2 id={id} className="text-lg font-semibold leading-snug">{children}</h2>{action && <div className="shrink-0 text-sm">{action}</div>}</div>;
+  return <div className="mb-3 flex items-baseline justify-between gap-3"><h2 id={id} className="text-xl font-bold leading-snug">{children}</h2>{action && <div className="shrink-0 text-sm">{action}</div>}</div>;
 }
 
 export function Progress({ value, tone = "accent", label }: { value: number; tone?: "accent" | "warn" | "danger"; label: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
-  const color = tone === "danger" ? "bg-negative" : tone === "warn" ? "bg-caution" : "bg-accent";
+  const color = tone === "danger" ? "bg-negative" : tone === "warn" ? "bg-caution" : "bg-pop";
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-raised">
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2.5 w-full overflow-hidden rounded-full bg-raised">
+      <div className={`grow-x h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 export function Empty({ title, children, icon: Icon, action }: { title: string; children?: ReactNode; icon?: LucideIcon; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-12 text-center">
-      {Icon && <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent-ink"><Icon size={22} strokeWidth={1.75} aria-hidden /></span>}
-      <p className="text-lg font-semibold">{title}</p>
+    <div className="flex flex-col items-center panel px-6 py-12 text-center">
+      {Icon && <span className="mb-4 grid size-16 place-items-center rounded-full bg-pop text-[#16140f]"><Icon size={26} strokeWidth={1.75} aria-hidden /></span>}
+      <p className="wide text-2xl font-bold">{title}</p>
       {children && <div className="mt-1 max-w-[42ch] text-[0.9375rem] text-ink-2">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
     </div>

@@ -30,7 +30,7 @@ export default async function Lab({ searchParams }: { searchParams: Promise<{ pa
   const scenarios = Object.entries(SCENARIOS).map(([name, s]) => ({ name, title: s.title, description: s.description }));
 
   return (
-    <div className="mx-auto max-w-[52rem] space-y-6">
+    <div className="space-y-6">
       <PageHeader title="Payment reliability lab" subtitle="Break a simulated ₹1,000 payment and check that money is never counted twice."
         actions={d.payments.length > 0 ? <ConfirmButton action={resetLabAction} fields={{}} label="Reset lab" confirmLabel="Reset" title="Delete all simulated payments?" message="This removes lab data only. Your real accounts and transactions are not touched." /> : undefined} />
       <Notice title="Synthetic data only.">No real money, bank or payment provider is involved, and nothing here affects your balances.</Notice>

@@ -51,7 +51,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
   const signed = (t: (typeof data.rows)[number]) => (t.status === "reversed" || t.type === "transfer" ? 0 : t.type === "expense" ? -t.amount_minor : t.amount_minor);
 
   return (
-    <div className="mx-auto max-w-[52rem]">
+    <div>
       <PageHeader title="Transactions" subtitle={`${data.total.toLocaleString("en-IN")} ${filtered ? "found" : "in total"}`} actions={<><Link href="/import" className="btn-ghost">Import</Link><Link href="/transactions/new" className="btn-primary max-md:hidden"><Plus size={18} aria-hidden /> Add</Link></>} />
       <FilterPanel query={q} activeCount={[type, status, account, category, from, to].filter(Boolean).length}>
         <select name="type" defaultValue={type} aria-label="Type" className="input"><option value="">All types</option>{[["expense", "Expenses"], ["income", "Income"], ["refund", "Refunds"], ["transfer", "Transfers"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -74,7 +74,7 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
                 <span className="font-semibold">{relative(d, data.today) === day(d) ? shortWeekday(d) : `${relative(d, data.today)}, ${day(d)}`}</span>
                 {items.length > 1 && <Money minor={items.reduce((s, t) => s + signed(t), 0)} currency={data.cur} sign className="text-muted" />}
               </h2>
-              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+              <ul className="divide-y divide-line overflow-hidden panel">
                 {items.map((t) => {
                   const c = t.category_id ? catMap.get(t.category_id) : undefined;
                   const off = t.status === "reversed";

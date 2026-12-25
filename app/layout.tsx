@@ -3,11 +3,11 @@ import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa";
-import { asTheme, THEME_COOKIE } from "@/lib/theme";
+import { asTheme, asTone, THEME_COOKIE, TONE_COOKIE } from "@/lib/theme";
 
 // Anek Latin (Ek Type, OFL). Two files because the rupee sign lives in the extended set.
-const anek = localFont({ src: "./fonts/anek-latin.woff2", variable: "--font-anek", weight: "100 800", display: "swap", adjustFontFallback: "Arial" });
-const anekExt = localFont({ src: "./fonts/anek-latin-ext.woff2", variable: "--font-anek-ext", weight: "100 800", display: "swap", adjustFontFallback: false });
+const anek = localFont({ src: "./fonts/anek-latin.woff2", variable: "--font-anek", weight: "100 800", display: "swap", adjustFontFallback: "Arial", declarations: [{ prop: "font-stretch", value: "75% 125%" }] });
+const anekExt = localFont({ src: "./fonts/anek-latin-ext.woff2", variable: "--font-anek-ext", weight: "100 800", display: "swap", adjustFontFallback: false, declarations: [{ prop: "font-stretch", value: "75% 125%" }] });
 
 export const metadata: Metadata = {
   title: { default: "Daybreak", template: "%s · Daybreak" },
@@ -20,7 +20,7 @@ const theme = async () => asTheme((await cookies()).get(THEME_COOKIE)?.value);
 
 export async function generateViewport(): Promise<Viewport> {
   const t = await theme();
-  const dark = "#0f1211", light = "#f4f5f1";
+  const dark = "#0d0d0f", light = "#f1f1ee";
   return {
     width: "device-width", initialScale: 1, viewportFit: "cover",
     themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "light" ? light : dark,
@@ -29,7 +29,7 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" data-theme={await theme()} className={`${anek.variable} ${anekExt.variable}`}>
+    <html lang="en-IN" data-theme={await theme()} data-tone={asTone((await cookies()).get(TONE_COOKIE)?.value)} className={`${anek.variable} ${anekExt.variable}`}>
       <body>{children}<PwaRegister /></body>
     </html>
   );

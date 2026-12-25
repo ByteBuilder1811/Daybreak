@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
-import { asTheme, THEME_COOKIE } from "@/lib/theme";
-import { ThemePicker } from "@/components/theme-picker";
+import { asTheme, asTone, THEME_COOKIE, TONE_COOKIE } from "@/lib/theme";
+import { ThemePicker, TonePicker } from "@/components/theme-picker";
 import { Sheet } from "@/components/sheet";
 import { CaptureToken } from "@/features/capture-token";
 import { withPage } from "@/server/page";
@@ -26,10 +26,10 @@ export default async function Settings() {
   const theme = asTheme((await cookies()).get(THEME_COOKIE)?.value);
   const code = "rounded-md bg-raised px-1.5 py-0.5 text-sm text-ink break-all";
   return (
-    <div className="mx-auto max-w-[60rem]">
+    <div>
       <PageHeader title="Settings" subtitle={email} />
       <div className="divide-y divide-line">
-        <Section id="ap" title="Appearance" text="Light is easier to read outdoors. Saved on this device."><ThemePicker initial={theme} /></Section>
+        <Section id="ap" title="Appearance" text="Make it yours. Saved on this device."><div className="space-y-6"><ThemePicker initial={theme} /><TonePicker initial={asTone((await cookies()).get(TONE_COOKIE)?.value)} /></div></Section>
 
         <Section id="pf" title="You and your budget" text="Changes apply from now on. Past transactions keep their dates and currency.">
           <Form action={saveProfileAction}>

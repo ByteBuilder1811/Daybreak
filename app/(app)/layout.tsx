@@ -12,13 +12,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <CurrencyProvider currency={r.p.currency} today={r.today}>
       <a href="#main" className="btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-      <div className="flex min-h-dvh">
-        <Nav pendingReview={r.pending.total} />
-        <main id="main" className="min-w-0 flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-8 md:pb-14">
-          <div className="mx-auto w-full max-w-[72rem]">{children}</div>
-        </main>
-        <ReviewPrompt items={r.pending.items} total={r.pending.total} cats={r.cats} currency={r.p.currency} mode={r.p.review_mode} timezone={r.p.timezone} />
-      </div>
+      <Nav pendingReview={r.pending.total} />
+      <main id="main" className="min-w-0 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-16 md:pt-8">
+        <div className="mx-auto w-full max-w-[74rem]">{children}</div>
+      </main>
+      <ReviewPrompt items={r.pending.items} total={r.pending.total} cats={r.cats} currency={r.p.currency} mode={r.p.review_mode} timezone={r.p.timezone} />
       <Toaster />
     </CurrencyProvider>
   );

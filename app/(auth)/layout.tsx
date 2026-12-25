@@ -1,5 +1,5 @@
 import { Logo } from "@/components/logo";
-import { SampleStrip } from "@/features/sample-strip";
+import { SampleMonth } from "@/features/sample-month";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Logo />
         <div className="mx-auto flex w-full max-w-[24rem] flex-1 flex-col justify-center py-10">{children}</div>
       </main>
-      <aside className="m-3 hidden items-center rounded-3xl bg-hero p-14 text-hero-ink lg:flex" aria-label="Example of the Today screen"><div className="mx-auto w-full max-w-[34rem]"><SampleStrip /></div></aside>
+      <aside className="m-3 hidden items-center rounded-[2.5rem] bg-hero p-12 text-hero-ink lg:flex" aria-label="Example of the Today screen"><div className="mx-auto w-full max-w-[34rem]"><SampleMonth /></div></aside>
     </div>
   );
 }

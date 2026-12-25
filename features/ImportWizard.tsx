@@ -93,7 +93,7 @@ export function ImportWizard({ accounts, currency }: { accounts: { id: string; n
             <p data-testid="import-summary" className="text-ink-2"><strong className="font-semibold text-ink">{counts.valid} ready</strong>{counts.poss > 0 && `, ${counts.poss} possible ${counts.poss === 1 ? "duplicate" : "duplicates"}`}{counts.dup > 0 && `, ${counts.dup} already added`}{counts.err > 0 && `, ${counts.err} can’t be read`}</p>
             <button type="button" className="link" onClick={() => setRemap(true)}>Change columns</button>
           </div>
-          <ul className="max-h-[28rem] divide-y divide-line overflow-auto rounded-2xl border border-line bg-surface" tabIndex={0} aria-label="Rows in this file">{rows.map((r) => {
+          <ul className="max-h-[28rem] divide-y divide-line overflow-auto panel" tabIndex={0} aria-label="Rows in this file">{rows.map((r) => {
             const no = r.status === "error" || r.status === "duplicate";
             return (
               <li key={r.line} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">

@@ -53,7 +53,7 @@ export default async function Budgets() {
   );
 
   return (
-    <div className="mx-auto max-w-[52rem]">
+    <div>
       <PageHeader title="Budgets" subtitle={`${day(period.start)} to ${day(period.end)}, ${left} ${left === 1 ? "day" : "days"} left`} actions={<><Sheet trigger="New category" triggerClass="btn-ghost" title="New category"><Form action={saveCategoryAction}><Field label="Name" name="name"><input name="name" required maxLength={60} placeholder="Pets" className="input" /></Field><Submit className="w-full">Add category</Submit></Form></Sheet>
         <Sheet trigger={<><Plus size={18} aria-hidden />Set a budget</>} triggerClass="btn-primary" title="Set a budget">{form()}</Sheet></>} />
       {d.budgets.length === 0 && <Empty icon={Target} title="No budgets yet">Set one limit for everything, or for the categories that tend to run away from you.</Empty>}
@@ -65,7 +65,7 @@ export default async function Budgets() {
         </section>
       )}
       {rest.length > 0 && (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{rest.map((b) => {
+        <ul className="divide-y divide-line panel">{rest.map((b) => {
           const c = catMap.get(b.category_id!);
           return (
             <li key={b.id} className="flex items-center gap-3 px-4 py-4" data-testid="budget-row">

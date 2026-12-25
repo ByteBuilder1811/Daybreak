@@ -10,7 +10,7 @@ export default async function Login() {
   if (await getUser()) redirect("/");
   return (
     <>
-      <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.02em]">Sign in</h1>
+      <h1 className="wide text-5xl font-bold leading-[1.02]">Sign in</h1>
       <p className="mb-8 mt-2 text-ink-2">See what’s safe to spend today</p>
       <Form action={signInAction}>
         <Field label="Email" name="email"><input name="email" type="email" autoComplete="email" required className="input" /></Field>

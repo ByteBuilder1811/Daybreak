@@ -27,10 +27,10 @@ export default async function Accounts() {
     </Sheet>
   );
   return (
-    <div className="mx-auto max-w-[52rem]">
+    <div>
       <PageHeader title="Accounts" actions={add} subtitle={accounts.length > 0 && !missing ? <>You can spend from <strong className="font-semibold text-ink"><Money minor={total} currency={cur} /></strong> across {spendable.size} {spendable.size === 1 ? "account" : "accounts"}</> : undefined} />
       {accounts.length === 0 ? <Empty icon={Wallet} title="No accounts yet">Start with the account you spend from most, and the balance your bank app shows right now.</Empty> : (
-        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{accounts.map((a) => {
+        <ul className="divide-y divide-line panel">{accounts.map((a) => {
           const bal = accountBalance(a, active, today);
           const Icon = ICON[a.kind];
           const shown = bal === null ? <Badge tone="warn">Add balance</Badge> : <Money minor={bal} currency={cur} className="text-lg font-semibold" />;
