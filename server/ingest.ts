@@ -11,13 +11,13 @@ const hashToken = (t: string) => crypto.createHash("sha256").update(t).digest("h
 
 export async function createIngestToken(userId: string, label: string, accountId: string | null): Promise<string> {
   const token = "dbk_" + crypto.randomBytes(24).toString("base64url");
-  await withAdmin(async (tx) => {
-    if (accountId) {
-      const own = await tx.query("SELECT 1 FROM accounts WHERE id=$1 AND user_id=$2", [accountId, userId]);
-      if (!own.length) throw new Error("account");
-    }
-    await tx.query("INSERT INTO ingest_tokens(user_id,label,token_hash,account_id) VALUES ($1,$2,$3,$4)", [userId, label.slice(0, 60), hashToken(token), accountId]);
-  });
+  // ownership is checked under RLS: the privileged connection cannot see tenant tables unless it is a superuser
+  if (accountId) {
+    const own = await withUser(userId, (tx) => tx.query("SELECT 1 FROM accounts WHERE id=$1", [accountId]));
+    if (!own.length) throw new Error("account");
+  }
+  await withAdmin((tx) =>
+    tx.query("INSERT INTO ingest_tokens(user_id,label,token_hash,account_id) VALUES ($1,$2,$3,$4)", [userId, label.slice(0, 60), hashToken(token), accountId]));
   return token;
 }
 

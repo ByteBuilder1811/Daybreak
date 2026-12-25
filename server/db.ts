@@ -25,7 +25,7 @@ async function createPgDriver(url: string): Promise<Driver> {
   // bigint -> JS number (safe: amounts are paise, far below 2^53) ; DATE -> 'YYYY-MM-DD' string
   types.setTypeParser(20, (v: string) => Number(v));
   types.setTypeParser(1082, (v: string) => v);
-  const pool = new Pool({ connectionString: url, max: 10 });
+  const pool = new Pool({ connectionString: url, max: Number(process.env.PG_POOL_MAX) || 10 });
   return {
     async transaction(fn) {
       const client = await pool.connect();

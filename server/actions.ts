@@ -98,7 +98,7 @@ export async function deleteAccountAction(_: ActionState, fd: FormData): Promise
 export async function wipeFinancialDataAction(_: ActionState, fd: FormData): Promise<ActionState> {
   if (str(fd, "confirm") !== "DELETE") return { error: "Type DELETE to confirm." };
   return run(async ({ tx, uid }) => {
-    for (const t of ["transactions", "schedule_occurrences", "schedules", "savings_goals", "category_budgets", "import_batches", "accounts"])
+    for (const t of ["transactions", "schedule_occurrences", "schedules", "savings_goals", "category_budgets", "import_batches", "accounts", "lab_payments", "lab_idempotency_keys"])
       await tx.query(`DELETE FROM ${t}`);
     await tx.query("UPDATE profiles SET onboarding_done=false, onboarding_step=0 WHERE user_id=$1", [uid]);
     await m.audit(tx, uid, "data.wipe");

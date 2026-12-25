@@ -442,3 +442,42 @@ test("review popup respects the 'only in the inbox' setting and 'Later'", async 
   await expect(page.getByTestId("review-card-dash")).toBeVisible();
   await expect(page.getByTestId("review-popup")).toBeHidden();
 });
+
+test("payment reliability lab: scenarios pass, events are inspectable, webhooks and API are guarded", async ({ page, request }) => {
+  await signUp(page, `lab${Date.now()}@example.com`);
+  await page.getByTestId("continue").click();
+  for (const t of [/Where does your money sit/, /Your income/, /Bills/, /saving for/]) {
+    await heading(page, t);
+    await page.getByTestId("continue").click();
+  }
+  await heading(page, /You’re set/);
+  await page.getByTestId("finish").click();
+  await expect(page).toHaveURL("http://localhost:3100/");
+
+  await page.goto("/lab");
+  await expect(page.getByText("Synthetic data only")).toBeVisible();
+  for (const name of ["duplicate", "out_of_order", "refund_race", "lost_webhook"]) {
+    const card = page.getByTestId(`scenario-${name}`);
+    await card.getByRole("button", { name: /^Run / }).click();
+    await expect(card).toHaveAttribute("data-result", "pass", { timeout: 30_000 });
+  }
+  await expect(page.getByTestId("invariants")).not.toContainText("✗");
+  await page.getByTestId("scenario-duplicate").getByRole("link", { name: "Inspect events and ledger" }).click();
+  await expect(page.getByTestId("inspect")).toContainText("delivered 6×");
+
+  // idempotent API with the signed-in session
+  const make = (amount: number) => page.request.post("/api/lab/payments", { headers: { "Idempotency-Key": "e2e-key-000001" }, data: { amount } });
+  const first = await make(100_000), again = await make(100_000);
+  expect(first.status()).toBe(201);
+  expect(again.status()).toBe(200);
+  expect(again.headers()["idempotent-replayed"]).toBe("true");
+  expect((await again.json()).id).toBe((await first.json()).id);
+  expect((await make(5)).status()).toBe(422);
+  const evil = await page.request.post("/api/lab/payments", { headers: { "Idempotency-Key": "e2e-key-000002", Origin: "https://evil.example" }, data: { amount: 5 } });
+  expect(evil.status()).toBe(403);
+  expect((await request.post("/api/lab/payments", { data: { amount: 5 } })).status()).toBe(401);
+  expect((await request.post("/api/lab/webhooks", { headers: { "X-Lab-Account": "11111111-1111-4111-8111-111111111111", "X-Lab-Timestamp": String(Date.now()), "X-Lab-Signature": "ab" }, data: {} })).status()).toBe(401);
+  // synthetic payments never reach the real ledger
+  await page.goto("/transactions");
+  await expect(page.getByText("No transactions yet").first()).toBeVisible();
+});

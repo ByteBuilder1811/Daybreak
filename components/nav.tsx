@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, LayoutDashboard, PiggyBank, Receipt, Settings, Target, Inbox, MoreHorizontal, Upload, Wallet, X } from "lucide-react";
+import { BarChart3, CalendarClock, LayoutDashboard, PiggyBank, Receipt, Settings, Target, FlaskConical, Inbox, MoreHorizontal, Upload, Wallet, X } from "lucide-react";
 
 const ITEMS = [
   { href: "/", label: "Today", icon: LayoutDashboard },
@@ -14,7 +14,8 @@ const ITEMS = [
   { href: "/accounts", label: "Accounts", icon: Wallet },
   { href: "/goals", label: "Savings", icon: PiggyBank },
   { href: "/insights", label: "Insights", icon: BarChart3 },
-  { href: "/import", label: "Import", icon: Inbox, MoreHorizontal, Upload, Wallet, X },
+  { href: "/import", label: "Import", icon: Upload },
+  { href: "/lab", label: "Reliability lab", icon: FlaskConical },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

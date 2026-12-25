@@ -12,6 +12,10 @@ A mobile-first personal finance app (installable PWA). It answers one question �
   <img src="docs/screenshots/insights.png" width="230" alt="Insights: spending by category" />
   <img src="docs/screenshots/auto-capture.png" width="230" alt="Auto-capture settings and setup" />
 </p>
+<p align="center">
+  <img src="docs/screenshots/reliability-lab.png" width="230" alt="Payment reliability lab scenarios" />
+  <img src="docs/screenshots/reliability-lab-inspect.png" width="230" alt="Event list and ledger of one simulated payment" />
+</p>
 <p align="center"><img src="docs/screenshots/dashboard-desktop.png" width="720" alt="Desktop dashboard" /></p>
 
 ## Features
@@ -22,6 +26,7 @@ A mobile-first personal finance app (installable PWA). It answers one question �
 - **CSV import** — column mapping, row-level errors, duplicate detection that keeps legitimate identical rows, and a preview before anything is saved.
 - **Auto-capture from bank SMS** — forward bank alerts to a private, token-secured endpoint; completed debits and credits become transactions (OTPs, failures and reminders are ignored), de-duplicated by bank reference and categorised by rules.
 - **Review inbox + notifications** — each captured payment asks "what was this for?" via an in-app popup (right away or once a day) and a Web Push notification that works when the app is closed.
+- **Payment reliability lab** — a simulated payment API and webhook backend that survives duplicate, out-of-order, concurrent and failing events: idempotency keys, signed webhooks, row locking, retries with dead-letter queue, append-only ledger and reconciliation, verified against real PostgreSQL. See [docs/PAYMENT_LAB.md](docs/PAYMENT_LAB.md).
 - **Installable PWA** — add to your home screen on iOS or Android; only a static offline page is cached, never financial data.
 - **Private by design** — per-user PostgreSQL row-level security, hashed sessions and tokens, CSP and security headers, data export and account deletion.
 
@@ -43,6 +48,9 @@ No env vars are needed locally. To use a real Postgres, copy `.env.example` to `
 | `DATABASE_URL` | Postgres connection string. Unset → embedded PGlite in `PGLITE_DIR` (dev/demo only, single process). |
 | `PGLITE_DIR` | Embedded DB directory (default `.data/pglite`; `memory` for tests). |
 | `COOKIE_SECURE` | `true` in production behind HTTPS. |
+| `LAB_WEBHOOK_SECRET` | Signs simulated payment webhooks. Required in production with `DATABASE_URL`; generated into `.data/` otherwise. |
+| `LAB_WORKER` | `off` disables the in-process payment-lab worker. |
+| `PG_POOL_MAX` | Postgres pool size (default 10). |
 
 ## Migrations
 `db/migrations/*.sql` are applied automatically at server boot (tracked in `schema_migrations`, guarded by an advisory lock). Statements are separated by a line containing only `--;;`. Add new files as `002_*.sql`; never edit applied ones. Rollback strategy: forward-only migrations; take a database backup/snapshot before deploying a migration and restore it to roll back.
